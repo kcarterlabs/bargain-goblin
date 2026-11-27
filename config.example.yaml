@@ -1,0 +1,80 @@
+# Copy to config.yaml (gitignored) for local runs. In K3s this lives in a ConfigMap.
+# ${VAR} is replaced from the environment; ${VAR:-default} supplies a fallback.
+settings:
+  timezone: America/Los_Angeles
+  currency: USD
+  destination_zip: ${DESTINATION_ZIP:-}
+  request_timeout_seconds: 30
+  max_concurrent_requests: 4
+  max_concurrent_browsers: 1
+  stale_after_hours: 6
+
+schedules:
+  price_check: "*/30 * * * *"
+  product_discovery: "0 */6 * * *"
+  prune: "15 3 * * *"
+
+retention:
+  observations_days: 365
+  executions_days: 30
+
+products:
+  - id: intel-arc-pro-b65
+    name: Intel Arc Pro B65
+    manufacturer: Intel
+    match:
+      include: ["Arc Pro B65", "32GB"]
+      exclude: ["water block", "box only"]
+    purchase:
+      max_price: 1000
+      condition: [new]
+      require_in_stock: true
+      require_shipping: true
+
+  - id: intel-arc-pro-b70
+    name: Intel Arc Pro B70
+    manufacturer: Intel
+    match:
+      include: ["Arc Pro B70"]
+    purchase:
+      max_price: 1200
+      require_in_stock: true
+      require_shipping: true
+
+  - id: amd-radeon-ai-pro-r9700
+    name: AMD Radeon AI Pro R9700
+    manufacturer: AMD
+    match:
+      include: ["R9700"]
+    purchase:
+      max_price: 1300
+      require_in_stock: true
+      require_shipping: true
+
+retailers:
+  # Newegg and B&H answer plain HTTP with a Cloudflare challenge (plan.md "Known
+  # limitations"); they stay off until a retest from the cluster says otherwise.
+  newegg:
+    enabled: false
+    allow_marketplace: false
+  bhphoto:
+    enabled: false
+  microcenter:
+    # No Micro Center store nearby: only ship-to-home offers count. The adapter sends no
+    # store cookie, so it reads the web offer; "BUY IN STORE" items are shipping=unavailable
+    # and can never qualify while require_shipping is true (it is, for every product here).
+    enabled: true
+    allow_pickup_only: false
+    min_request_interval_seconds: 10
+  provantage:
+    enabled: true
+
+notifications:
+  cooldown_hours: 24
+  notify_on_target_price: true
+  notify_on_restock: false
+  notify_on_new_listing: false
+  notify_on_price_drop_percent: 10
+  ntfy:
+    url: ${NTFY_URL}
+    priority: high
