@@ -308,6 +308,34 @@ def test_discover_stores_only_identity_matches(db: Engine, config: Config) -> No
         assert list(s.execute(select(ListingRow.url)).scalars()) == [URL]
 
 
+def test_discover_finding_nothing_is_ok(db: Engine, config: Config) -> None:
+    """A search that runs and matches nothing (the retailer doesn't carry it) isn't a failure."""
+    adapter = FakeAdapter("newegg", lambda u, p: make_obs(url=u))
+    adapter.discover = _found_nothing  # type: ignore[method-assign]
+    rt = _rt(db, config, {"newegg": adapter}, FakeNotifier(), Clock())
+    summary, code = asyncio.run(run_scrape_job(rt, Job.DISCOVER))
+    assert code is ExitCode.OK
+    assert summary["note"] == "no matching listings found"
+    assert summary["retailers"]["newegg"]["status"] == "ok"
+
+
+def test_check_with_no_listings_yet_is_ok(db: Engine, config: Config) -> None:
+    """Before the first discover finds anything, check has nothing to fetch: ok, with a note."""
+    adapter = FakeAdapter("newegg", lambda u, p: make_obs(url=u))
+    rt = _rt(db, config, {"newegg": adapter}, FakeNotifier(), Clock())
+    rt.config = rt.config.model_copy(
+        update={"products": [p.model_copy(update={"urls": []}) for p in rt.config.products]}
+    )
+    summary, code = _check(rt)
+    assert code is ExitCode.OK
+    assert adapter.calls == 0
+    assert summary["note"].startswith("no listings to check yet")
+
+
+async def _found_nothing(product: Product) -> list[Observation]:
+    return []
+
+
 def test_prune_respects_retention(db: Engine, config: Config) -> None:
     clock = Clock()
     produce = _seq({"observed_at": NOW - timedelta(days=400)}, {"observed_at": NOW})

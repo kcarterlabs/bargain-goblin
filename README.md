@@ -32,7 +32,7 @@ uv run bargain-goblin serve               # schedules + /metrics on :9108
 
 One-shot commands print a JSON summary to stdout. Logs go to stderr as JSON (`LOG_FORMAT=text` for humans).
 
-Exit codes: `0` ok, `1` some retailers failed, `2` everything failed or nothing could run, `3` invalid config, `4` another run of the same job holds the lock, `5` database unavailable.
+Exit codes: `0` ok, `1` some retailers failed, `2` everything failed or no adapter could run (finding nothing is `0`), `3` invalid config, `4` another run of the same job holds the lock, `5` database unavailable.
 
 ## Configuration
 
@@ -50,4 +50,4 @@ make image                        # build the container
 
 ## Deployment
 
-The target is the homelab K3s, deployed by Argo CD from the `k3s` repo, with the database on the existing CloudNativePG cluster and the public image `ghcr.io/kcarterlabs/bargain-goblin` built by CI. The step-by-step checklist is in [plan.md](plan.md#homelab-change-checklist).
+The target is the homelab K3s, deployed by Argo CD from the `k3s` repo, with the database on the existing CloudNativePG cluster and the private image `ghcr.io/kcarterlabs/bargain-goblin` built by CI (pulled with an imagePullSecret holding a `read:packages` token). The step-by-step checklist is in [plan.md](plan.md#homelab-change-checklist).

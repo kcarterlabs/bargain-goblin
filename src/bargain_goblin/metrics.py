@@ -43,3 +43,25 @@ LAST_RUN_SUCCESS = Gauge(
     "Unix time of the last run that finished without total failure",
     ["job"],
 )
+
+
+def init_series(retailers: list[str]) -> None:
+    """Create every labelled counter series at 0 before the first run. A series that first
+    appears at 1 has no increase() (Prometheus sees no step), so without this the first failed
+    delivery or the first scrape error would never alert. `serve` only: one-shot runs exit."""
+    from bargain_goblin.models import ErrorKind
+    from bargain_goblin.rules import EventKind
+
+    for job in ("check", "discover", "prune"):
+        for result in ("success", "partial", "failed"):
+            RUNS.labels(job, result)
+    for retailer in retailers:
+        for result in ("ok", "error"):
+            SCRAPES.labels(retailer, result)
+        for kind in ErrorKind:
+            SCRAPE_ERRORS.labels(retailer, str(kind))
+        RATE_LIMITED.labels(retailer)
+        LISTINGS_DISCOVERED.labels(retailer)
+    for event in EventKind:
+        for result in ("sent", "failed"):
+            NOTIFICATIONS.labels(str(event), result)

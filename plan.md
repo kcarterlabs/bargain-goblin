@@ -13,7 +13,7 @@ It is a reusable service, not a GPU-specific script. It runs in the homelab K3s 
 | Need | What exists | How bargain-goblin uses it |
 |---|---|---|
 | Runtime | K3s (servers + an agent), Argo CD app-of-apps in `~/Code/k3s/kubernetes/apps` | One single-replica Deployment in namespace `bargain-goblin`, from a local chart in the k3s repo |
-| Image | No registry credentials on K3s; everything it pulls is public | Public image `ghcr.io/kcarterlabs/bargain-goblin`, built by GitHub Actions; deploys pin the commit SHA tag |
+| Image | No node-wide registry credentials on K3s; the org doesn't allow public GHCR packages | Private image `ghcr.io/kcarterlabs/bargain-goblin`, built by GitHub Actions, pulled with an imagePullSecret (`bargain-goblin-ghcr`, a vaulted read:packages PAT); deploys pin the commit SHA tag |
 | Database | CloudNativePG `homelab-postgres` (ns `databases`, Postgres 18), passwords vaulted in the k3s repo | Database and role `bargaingoblin` (no `_`/`-`: it ends up in a Secret name and a vault variable) on `homelab-postgres-rw.databases.svc:5432` |
 | Secrets | Ansible Vault in `k3s/ansible/inventory/group_vars/k3s.yml`, written to Secrets by `make argocd`; `kubernetes/` is secret-free | DB password, ntfy URL and eBay API credentials arrive as Secrets in `bargain-goblin`, exposed as env vars |
 | Metrics | In-cluster Alloy DaemonSet scrapes Running pods with a container port named `metrics`, remote-writes to the monitoring stacks (addresses in the k3s repo). No Pushgateway | The long-running pod serves `/metrics` on a port named `metrics` |
@@ -92,7 +92,7 @@ bargain-goblin test-notification
 bargain-goblin serve
 ```
 
-Exit codes: `0` success, `1` some retailers failed (others succeeded), `2` all failed or nothing could run (e.g. no supported adapters), `3` invalid configuration, `4` lock held by another run, `5` database unavailable. Each one-shot run prints a JSON summary to stdout.
+Exit codes: `0` success, `1` some retailers failed (others succeeded), `2` all failed or nothing could run (no runnable adapter for the selection; a run whose adapters found nothing, or had no listings to check yet, is `0` with a `note`), `3` invalid configuration, `4` lock held by another run, `5` database unavailable. Each one-shot run prints a JSON summary to stdout.
 
 ## Retailer adapters
 
@@ -354,12 +354,12 @@ Playwright, if a retailer ever needs it, means a bigger image and Chromium sandb
 
 The user runs these against the real repos/hosts:
 
-1. `github/config.yaml`: add the `bargain-goblin` repo (public, since the image is public; no secrets in it).
-2. **Done in the k3s working tree (2026-11-27, uncommitted):** `bargaingoblin` in `homelabPostgres.databases`; the chart `kubernetes/workloads/bargain-goblin` (products/retailers in its `values.yaml`); the Application `apps/templates/bargain-goblin.yaml` behind `bargainGoblin.enabled` (off) and `bargainGoblin.imageTag`; `argocd.yml` writing `bargain-goblin-db` and `bargain-goblin-ntfy` while it's enabled; `make secrets` generating `bargain_goblin_ntfy_url`; `make validate` and the test harness updated.
-3. k3s, to turn it on: once CI has pushed the image, set `bargainGoblin.enabled: true` and `imageTag: <sha>`, run `make secrets` (vaults `postgres_bargaingoblin_password` and prints the new ntfy topic to subscribe to) and `make argocd`, then push. Later, for eBay: vault `bargain_goblin_ebay_client_id` and `bargain_goblin_ebay_client_secret`. These come from a production keyset created at developer.ebay.com, which needs a free eBay developer account.
+1. `github/config.yaml`: add the `bargain-goblin` repo (public repo, no secrets in it; the GHCR package stays private, decided 2026-11-27 because the org disallows public packages).
+2. **Done and deployed (2026-11-27, k3s 83af6bb; the GHCR package is private, pulled with `bargain-goblin-ghcr`):** `bargaingoblin` in `homelabPostgres.databases`; the chart `kubernetes/workloads/bargain-goblin` (products/retailers in its `values.yaml`); the Application `apps/templates/bargain-goblin.yaml` behind `bargainGoblin.enabled` (off) and `bargainGoblin.imageTag`; `argocd.yml` writing `bargain-goblin-db` and `bargain-goblin-ntfy` while it's enabled; `make secrets` generating `bargain_goblin_ntfy_url`; `make validate` and the test harness updated.
+3. k3s, to turn it on: once CI has pushed the image, set `bargainGoblin.enabled: true` and `imageTag: <sha>`, create a classic PAT with only `read:packages` (ideally on a bot account), run `make secrets` (vaults `postgres_bargaingoblin_password`, prints the new ntfy topic to subscribe to, and asks for the GHCR login and PAT, checking it can read the package before vaulting it) and `make argocd`, then push. Later, for eBay: vault `bargain_goblin_ebay_client_id` and `bargain_goblin_ebay_client_secret`. These come from a production keyset created at developer.ebay.com, which needs a free eBay developer account.
 4. k3s `argocd.yml`: write Secrets `bargain-goblin-db` (the `bargaingoblin` role's password), `bargain-goblin-ntfy` and later `bargain-goblin-ebay` into namespace `bargain-goblin`; `make argocd`.
 5. k3s: add the chart and the Application, `make validate`, push.
-6. grafana: dashboard JSON, Postgres datasource (+ read-only role and its vaulted password), alert rules; `make validate`, deploy.
+6. grafana: **Prometheus part written 2026-11-27 (uncommitted):** `dashboards/bargain-goblin.json` and five `bargain-goblin-*` rules with expression tests; `make validate` passes. Deploy it after an image with the 2026-11-27 engine fix is running, or `bargain-goblin-check-stale` fires (the old image calls a check with no listings a failure). Still to do: a Postgres datasource (+ read-only role and its vaulted password) for price history panels.
 7. TODO.md: track it.
 
 ## Documentation

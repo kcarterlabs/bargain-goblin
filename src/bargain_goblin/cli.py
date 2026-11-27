@@ -18,7 +18,7 @@ import httpx
 from prometheus_client import start_http_server
 from sqlalchemy.exc import OperationalError
 
-from bargain_goblin import __version__, logs
+from bargain_goblin import __version__, logs, metrics
 from bargain_goblin.adapters.base import REGISTRY
 from bargain_goblin.config import KNOWN_RETAILERS, Config, ConfigError, load_config
 from bargain_goblin.db import migrate as db_migrate
@@ -278,6 +278,7 @@ def serve(ctx: click.Context, metrics_port: int, run_migrations: bool) -> None:
                 engine.dispose()
 
         _db_errors(mig)
+    metrics.init_series(config.enabled_retailers())
     start_http_server(metrics_port)
     log.info("metrics listening", extra={"port": metrics_port})
 

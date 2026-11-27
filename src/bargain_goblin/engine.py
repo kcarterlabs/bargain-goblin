@@ -82,6 +82,7 @@ class RetailerOutcome:
     observations: list[Observation] = field(default_factory=list)
     failures: list[ScrapeFailure] = field(default_factory=list)
     identity_rejected: int = 0
+    calls: int = 0  # fetch/discover calls made, whatever they returned
 
     @property
     def status(self) -> str:
@@ -102,6 +103,7 @@ async def _sequential(
     a classified failure."""
     out = RetailerOutcome()
     for url, product_id, make_call in calls:
+        out.calls += 1
         try:
             async with sem:
                 result = await make_call()
@@ -283,7 +285,10 @@ async def run_scrape_job(
 
             outcomes = await _fetch(rt, job, products, wanted)
             counts = await _process(rt, job, ex.id, outcomes)
-            ran = any(o.observations or o.failures for o in outcomes.values())
+            # "Nothing ran" means no runnable adapter for this selection. An adapter that made its
+            # calls and found nothing (discover: no matching listings) or had none to make (check
+            # before the first discover) ran fine: that's not a failure to alert on.
+            ran = bool(outcomes)
             code = _exit_code(outcomes, ran)
             summary: dict[str, Any] = {
                 "execution_id": str(ex.id),
@@ -312,7 +317,15 @@ async def run_scrape_job(
                 **counts,
             }
             if not ran:
-                summary["note"] = "nothing ran: no runnable adapter had work for this selection"
+                summary["note"] = "nothing ran: no runnable adapter for this selection"
+            elif not any(o.calls for o in outcomes.values()):
+                summary["note"] = (
+                    "no listings to check yet: discover hasn't found any and no urls are configured"
+                    if job is Job.CHECK
+                    else "no adapter can discover for this selection"
+                )
+            elif not counts["observations"] and not any(o.failures for o in outcomes.values()):
+                summary["note"] = "no matching listings found"
             status = {
                 ExitCode.OK: ExecutionStatus.SUCCESS,
                 ExitCode.PARTIAL: ExecutionStatus.PARTIAL,
