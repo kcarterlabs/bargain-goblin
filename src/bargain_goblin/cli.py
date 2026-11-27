@@ -6,6 +6,7 @@ from __future__ import annotations
 import asyncio
 import json
 import logging
+import os
 import signal
 import sys
 from collections.abc import AsyncIterator, Callable
@@ -278,6 +279,22 @@ def serve(ctx: click.Context, metrics_port: int, run_migrations: bool) -> None:
                 engine.dispose()
 
         _db_errors(mig)
+    reader = os.environ.get("BARGAIN_GOBLIN_READER_ROLE", "").strip()
+    if reader:
+
+        def grant() -> None:
+            engine = make_engine()
+            try:
+                if db_migrate.grant_reader(engine, reader):
+                    log.info("read access granted", extra={"role": reader})
+                else:
+                    log.warning(
+                        "reader role doesn't exist yet; restart to grant it", extra={"role": reader}
+                    )
+            finally:
+                engine.dispose()
+
+        _db_errors(grant)
     metrics.init_series(config.enabled_retailers())
     start_http_server(metrics_port)
     log.info("metrics listening", extra={"port": metrics_port})
