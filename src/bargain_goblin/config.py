@@ -26,7 +26,15 @@ from bargain_goblin.models import Condition, parse_money
 
 _ENV_RE = re.compile(r"\$\{([A-Za-z_][A-Za-z0-9_]*)(?::-([^}]*))?\}")
 
-KNOWN_RETAILERS = ("newegg", "bhphoto", "microcenter", "provantage", "ebay")
+KNOWN_RETAILERS = (
+    "newegg",
+    "bhphoto",
+    "microcenter",
+    "provantage",
+    "ebay",
+    "altatechnologies",
+    "savemyserver",
+)
 
 
 class ConfigError(Exception):
@@ -173,6 +181,11 @@ class Retailer(_Strict):
     # unknown or below either minimum doesn't qualify.
     min_seller_feedback_score: int | None = Field(default=None, ge=0)
     min_seller_feedback_percent: Decimal | None = Field(default=None, ge=0, le=100)
+    # Store-level facts an adapter can't read from the listing, declared by the owner:
+    # online_only means the store has no counter, so a buyable listing ships; default_condition
+    # applies when a listing's title doesn't state one (unset: unknown, which never qualifies).
+    online_only: bool = False
+    default_condition: Condition | None = None
 
     @field_validator("min_seller_feedback_percent", mode="before")
     @classmethod

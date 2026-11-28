@@ -1,0 +1,76 @@
+{
+ "resources": {
+  "results": {
+   "products": [
+    {
+     "available": true,
+     "body": "",
+     "handle": "hp-video-cards-and-accelerators",
+     "id": 10040699257117,
+     "price": "0.00",
+     "price_max": "2199.00",
+     "price_min": "0.00",
+     "tags": [
+      "component",
+      "hp_component"
+     ],
+     "title": "Video cards and accelerators",
+     "type": "",
+     "url": "/products/hp-video-cards-and-accelerators?_pos=1&_psq=RTX+A5000&_psid=831e955eb&_ss=e&variant=50646279684381",
+     "variants": [
+      {
+       "available": true,
+       "compare_at_price": null,
+       "id": 50646279684381,
+       "price": "2199.00",
+       "title": "GPU NVIDIA RTX A5000 24Gb DDR6",
+       "url": "/products/hp-video-cards-and-accelerators?variant=50646279684381&_pos=1&_psq=RTX+A5000&_psid=831e955eb&_ss=e"
+      }
+     ],
+     "vendor": "Alta Technologies"
+    },
+    {
+     "available": false,
+     "body": "",
+     "handle": "dell-w4kxh",
+     "id": 9978768163101,
+     "price": "0.00",
+     "price_max": "0.00",
+     "price_min": "0.00",
+     "tags": [
+      "DellRackServers",
+      "DellServers",
+      "noimage",
+      "UsedServers",
+      "weight_0"
+     ],
+     "title": "DELL W4KXH NVIDIA RTX A2000 6GB Graphics Card PCI-E 4.0 X16 4x mini DP",
+     "type": "",
+     "url": "/products/dell-w4kxh?_pos=2&_psq=RTX+A5000&_psid=831e955eb&_ss=e",
+     "variants": [],
+     "vendor": "DELL"
+    },
+    {
+     "available": false,
+     "body": "",
+     "handle": "pny-vcnrtxa200012gb-pb",
+     "id": 9719682760989,
+     "price": "0.00",
+     "price_max": "0.00",
+     "price_min": "0.00",
+     "tags": [
+      "SuperMicroGPUSystemServers",
+      "SuperMicroServers",
+      "UsedServers",
+      "weight_0"
+     ],
+     "title": "PNY VCNRTXA200012GB-PB PNY NVIDIA RTX A2000 12GB GPU Video Card",
+     "type": "",
+     "url": "/products/pny-vcnrtxa200012gb-pb?_pos=3&_psq=RTX+A5000&_psid=831e955eb&_ss=e",
+     "variants": [],
+     "vendor": "PNY"
+    }
+   ]
+  }
+ }
+}

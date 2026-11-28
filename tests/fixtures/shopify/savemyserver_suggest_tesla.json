@@ -1,0 +1,23 @@
+{
+ "resources": {
+  "results": {
+   "products": [
+    {
+     "available": true,
+     "body": "",
+     "handle": "dell-vxrail-v570f-24-bay-384gb-ram-28-core-ssd-sas",
+     "id": 10377392095487,
+     "price": "3659.99",
+     "price_max": "3659.99",
+     "price_min": "3659.99",
+     "tags": [],
+     "title": "Dell R740xd VxRail V570f 24-Bay GPU Server | 2x NVIDIA Tesla M60 | 28 Cores | 384GB RAM",
+     "type": "14th Generation Servers",
+     "url": "/products/dell-vxrail-v570f-24-bay-384gb-ram-28-core-ssd-sas?_pos=1&_psq=Tesla&_psid=d184107ef&_ss=e",
+     "variants": [],
+     "vendor": "Dell"
+    }
+   ]
+  }
+ }
+}

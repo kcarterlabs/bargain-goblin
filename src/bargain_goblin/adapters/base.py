@@ -86,6 +86,19 @@ REGISTRY: dict[str, RegistryEntry] = {
         "Browse API (application token); Buy It Now only; seller usernames never stored",
         lambda config, client: _ebay(config, client),
     ),
+    # Shopify stores: one entry each, the same adapter (adapters/shopify.py).
+    "altatechnologies": RegistryEntry(
+        SupportLevel.FIXTURE_TESTED,
+        "Shopify predictive search; GPUs often as variants; $0.00 = request a quote",
+        lambda config, client: _shopify(
+            "altatechnologies", "https://altatechnologies.com", config, client
+        ),
+    ),
+    "savemyserver": RegistryEntry(
+        SupportLevel.FIXTURE_TESTED,
+        "Shopify predictive search; mostly whole servers",
+        lambda config, client: _shopify("savemyserver", "https://savemyserver.com", config, client),
+    ),
 }
 
 
@@ -99,6 +112,12 @@ def _ebay(config: Config, client: httpx.AsyncClient) -> RetailerAdapter:
     from bargain_goblin.adapters.ebay import EbayAdapter  # avoid import cycle
 
     return EbayAdapter(config, client)
+
+
+def _shopify(name: str, base: str, config: Config, client: httpx.AsyncClient) -> RetailerAdapter:
+    from bargain_goblin.adapters.shopify import ShopifyAdapter  # avoid import cycle
+
+    return ShopifyAdapter(name, base, config, client)
 
 
 def support_levels() -> dict[str, str]:

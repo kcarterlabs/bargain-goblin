@@ -432,6 +432,35 @@ the home egress IP. Retest from inside the cluster before relying on these resul
 | Amazon | n/a | Not attempted | **Not planned.** Scraping breaks Amazon's Conditions of Use; the Product Advertising API needs an Associates account the user doesn't have. Keepa or similar paid data services are excluded by the no-paid-services rule. |
 | Provantage | Product pages allowed; `search.dll` / `searchsvcs` disallowed | Not fetched. The robots.txt disallows `ClaudeBot`/`anthropic-ai`, so the inspecting agent didn't fetch pages | **Direct URLs only** (no discovery: search is disallowed). Product-page structure is still uninspected; the user or the app (`User-agent: *` rules) has to check it. |
 
+**Shopify adapter (2026-11-28).** One predictive-search query per product (`/search/suggest.json`,
+10 results max) serves discover and check, cached 10 minutes; a tracked listing missing from the results
+is `unknown_availability`, never out of stock. Each variant is its own listing ("<product> - <variant>").
+$0.00 is a quote request, so the price is unknown. Condition comes from explicit title words, else the
+store's `default_condition`, else unknown; shipping is available only for a store marked `online_only`.
+Both are owner declarations per retailer in the config, not guesses. Both stores rate-limit quickly
+(Alta answered 429 after about six requests in a few minutes), so keep `min_request_interval_seconds`
+high. A new Shopify store is one REGISTRY entry plus a `KNOWN_RETAILERS` name.
+
+**Second survey, 2026-11-28** (the user's list of 18 sources). One request per site with the app's
+user agent, from the home network; nothing retried after a refusal.
+
+| Retailer | robots.txt | Plain HTTP result | Planned status |
+|---|---|---|---|
+| ShopBLT | — | **Cloudflare challenge** even on `/robots.txt` | **Unsupported** (no bypass) |
+| Connection | — | **Access Denied** on `/robots.txt` | **Unsupported** |
+| CDW | `/search/` disallowed; product sitemap index published | **Akamai HTTP 429 on the first request** (the sitemap) | **Unsupported** for now; bot management on first contact |
+| Central Computers (Magento) | `ClaudeBot` explicitly allowed; `/catalogsearch/` disallowed for `*`; `sitemap_product.xml` (16 MB) | Cloudflare, no challenge. Product page JSON-LD has a full `Offer` (price, USD, availability) | **Feasible: sitemap discovery + JSON-LD** (no search) |
+| UNIXSurplus (BigCommerce) | AI crawlers incl. `ClaudeBot` get `Crawl-delay: 10`; `/search.php` disallowed; product sitemap via `xmlsitemap.php` | Product page JSON-LD `Offer` with price, availability and `itemCondition` | **Feasible: sitemap discovery + JSON-LD**, ≥10 s between requests |
+| Alta Technologies (Shopify) | Standard Shopify rules; `/products.json` not disallowed | `/products.json` and `/search/suggest.json` work; GPUs are often **variants** of a generic product; ~1/3 of items are $0.00 (quote); `/products/<handle>.json` → **429** on first request | **Built 2026-11-28** (`adapters/shopify.py`, predictive search only) |
+| SaveMyServer (Shopify) | Same | `/products.json` and `/search/suggest.json` work (no variant detail); `/products/<handle>.json` → **429** on first request; mostly whole servers | **Built 2026-11-28** (same adapter) |
+| TechMikeNY (Shopify) | `/search` disallowed | `/products.json` **404** (disabled) | Needs a look at product pages + sitemap; also sells on eBay |
+| ServerSupply | Nothing disallowed | Search `/products/part_search/query_parts.asp?q=` answers (HTML, "2 items" for RTX A5000) | **Feasible, HTML** (search page parsing; product-page structure not yet checked) |
+| IT Creations | `ClaudeBot` explicitly allowed; `/search` disallowed | GPU pages are **"Request a Quote"**: JSON-LD `Product` without an offer | **Unsupported: no listed prices** |
+| The Server Store | **`Disallow: /` for `ClaudeBot`/`anthropic-ai`** | Not fetched | Like Provantage: the agent can't inspect it; direct URLs only if the user checks it |
+| STSI (Stevenson Technical Services) | — | Homepage: "Online Storefronts" | **Covered by eBay** (store `stevensontechnicalservices`); also Newegg, Amazon, Walmart storefronts |
+| Orange Computers | — | `orangecomputers.com` didn't resolve | Need the right domain |
+| Server Depot US | — | `serverdepot.us` didn't resolve | Need the right domain |
+
 Decisions needed from the user before Phase 2:
 
 - Newegg and B&H block non-browser clients with a Cloudflare challenge. Getting through would mean a headless browser (Playwright) solving the challenge. The spec forbids bypassing access controls, so the default is to mark both unsupported. The alternative is to retest from the home IP and accept whatever is allowed there.
