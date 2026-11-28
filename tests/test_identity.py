@@ -60,3 +60,38 @@ def test_no_bracket_is_a_card_not_an_accessory(title: str, ok: bool) -> None:
         }
     )
     assert check_identity(p, title, None).verified is ok
+
+
+@pytest.mark.parametrize(
+    ("title", "ok"),
+    [
+        # Real Central Computers titles (2026-11-28): whole systems containing the card.
+        (
+            "ASUS ExpertCenter Pro ET700I W7 Local AI Workstation Intel Xeon W3-2435 R9700",
+            False,
+        ),
+        (
+            "ASUS ExpertCenter Pro ET900A X9 AI Workstation AMD Ryzen Threadripper R9700",
+            False,
+        ),
+        (
+            "MSI Infinite RS Gaming Desktop Intel Core i7-13700KF 32GB AMD Radeon AI PRO R9700",
+            False,
+        ),
+        # The card itself, including "Workstation" as a card category.
+        ("ASRock R9700 CT 32G AMD Radeon AI PRO R9700 Creator 32GB GDDR6 256-Bit", True),
+        ("AMD Radeon AI Pro R9700 32GB Workstation Graphics Card", True),
+    ],
+)
+def test_systems_built_around_the_card_are_not_the_card(title: str, ok: bool) -> None:
+    from bargain_goblin.config import Product
+
+    p = Product.model_validate(
+        {
+            "id": "r9700",
+            "name": "AMD Radeon AI Pro R9700",
+            "manufacturer": "AMD",
+            "match": {"include": ["R9700"]},
+        }
+    )
+    assert check_identity(p, title, None).verified is ok

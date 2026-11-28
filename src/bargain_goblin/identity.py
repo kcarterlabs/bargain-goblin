@@ -31,6 +31,17 @@ DEFAULT_EXCLUDES = (
     "notebook",
     "handheld",
     "all-in-one",
+    # Workstations and desktops built around the card (Central Computers, 2026-11-28: "ASUS
+    # ExpertCenter Pro ET700I W7 Local AI Workstation Intel Xeon ..." matched the R9700). Not plain
+    # "workstation": real cards are titled "Radeon Pro W7900 48GB ... Workstation". A GPU's title
+    # never names a host CPU, so the CPU families mark a whole system.
+    "ai workstation",
+    "workstation pc",
+    "workstation computer",
+    "gaming desktop",
+    "desktop pc",
+    "xeon",
+    "threadripper",
 )
 
 
