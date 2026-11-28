@@ -36,6 +36,7 @@ KNOWN_RETAILERS = (
     "savemyserver",
     "centralcomputer",
     "unixsurplus",
+    "serversupply",
 )
 
 

@@ -185,8 +185,12 @@ class SitemapJsonLdAdapter:
         """Which child sitemaps of an index hold products."""
         return True
 
+    async def candidates(self, product: Product) -> list[str]:
+        """Product-page URLs that may be this product. Default: from the product sitemap."""
+        return [u for u in await self._sitemap() if slug_matches(u, product)]
+
     async def discover(self, product: Product) -> list[Observation]:
-        candidates = [u for u in await self._sitemap() if slug_matches(u, product)]
+        candidates = await self.candidates(product)
         out: list[Observation] = []
         for url in candidates[:MAX_CANDIDATES]:
             try:
@@ -217,6 +221,7 @@ class SitemapJsonLdAdapter:
             raise ScrapeError(ErrorKind.PARSER, "JSON-LD Product without a name")
         currency = str(offer.get("priceCurrency") or "USD")
         condition, shipping, cost = self.condition_and_shipping(soup, title)
+        availability = self.availability(soup, offer)
         brand = node.get("brand")
         return Observation(
             product_id=product_id,
@@ -232,11 +237,14 @@ class SitemapJsonLdAdapter:
             price=_decimal(offer.get("price") or offer.get("lowPrice")),
             currency=currency,
             shipping_cost=cost,
-            availability=availability_of(offer),
+            availability=availability,
             shipping=shipping,
             pickup=Shipping.UNAVAILABLE if self._retailer.online_only else Shipping.UNKNOWN,
             strategy=ExtractionStrategy.JSON_LD,
         )
+
+    def availability(self, soup: BeautifulSoup, offer: dict[str, Any]) -> Availability:
+        return availability_of(offer)
 
     def condition_and_shipping(
         self, soup: BeautifulSoup, title: str

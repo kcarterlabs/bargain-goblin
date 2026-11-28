@@ -86,6 +86,25 @@ def bigcommerce_product(soup: BeautifulSoup) -> list[str]:
     return parts
 
 
+def serversupply_search(soup: BeautifulSoup) -> list[str]:
+    """ServerSupply search results: the product tiles (link, title, price)."""
+    return [_clean(box) for box in soup.select("div.productbox")]
+
+
+def serversupply_product(soup: BeautifulSoup) -> list[str]:
+    """ServerSupply product page: JSON-LD, the title, the Item Overview table and the
+    description's bold Condition/Availability line."""
+    parts = jsonld_product(soup)
+    head = soup.find("td", class_="itemhead", string=lambda s: s and "Item Overview" in s)
+    if head is not None and head.find_parent("table") is not None:
+        parts.append(_clean(head.find_parent("table")))
+    for b in soup.find_all("b"):
+        if "Availability" in b.get_text():
+            parts.append(_clean(b))
+            break
+    return parts
+
+
 def sitemap(text: str, keep: str) -> str:
     """A product sitemap cut to the URLs containing `keep` (comma-separated substrings)."""
     import re
@@ -104,6 +123,8 @@ KINDS = {
     "microcenter-search": microcenter_search,
     "jsonld-product": jsonld_product,
     "bigcommerce-product": bigcommerce_product,
+    "serversupply-search": serversupply_search,
+    "serversupply-product": serversupply_product,
 }
 
 if __name__ == "__main__":
