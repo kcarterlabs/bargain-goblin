@@ -289,7 +289,13 @@ def test_no_runnable_adapters_is_an_honest_failure(db: Engine, config: Config) -
     summary, code = _check(rt)
     assert code is ExitCode.FAILED
     assert "nothing ran" in summary["note"]
-    assert set(summary["skipped_retailers"]) == {"newegg", "bhphoto", "microcenter", "provantage"}
+    assert set(summary["skipped_retailers"]) == {
+        "newegg",
+        "bhphoto",
+        "microcenter",
+        "provantage",
+        "ebay",
+    }
 
 
 def test_discover_stores_only_identity_matches(db: Engine, config: Config) -> None:

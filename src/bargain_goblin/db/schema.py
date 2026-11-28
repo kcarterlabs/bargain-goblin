@@ -145,6 +145,8 @@ class ObservationRow(Base):
     condition: Mapped[Condition] = mapped_column(_enum(Condition, "condition"))
     seller: Mapped[str | None] = mapped_column(Text)
     is_marketplace: Mapped[bool | None] = mapped_column(Boolean)
+    seller_feedback_score: Mapped[int | None] = mapped_column(Integer)
+    seller_feedback_percent: Mapped[Decimal | None] = mapped_column(Numeric(5, 2))
     identity_verified: Mapped[bool] = mapped_column(Boolean)
     strategy: Mapped[ExtractionStrategy] = mapped_column(_enum(ExtractionStrategy, "strategy"))
     status: Mapped[ExtractionStatus] = mapped_column(_enum(ExtractionStatus, "status"))

@@ -92,6 +92,22 @@ def evaluate(
     if rules.retailers is not None and obs.retailer not in rules.retailers:
         failures.append(f"retailer {obs.retailer} not in allowlist")
 
+    if retailer.min_seller_feedback_score is not None:
+        if obs.seller_feedback_score is None:
+            failures.append("seller feedback score unknown")
+        elif obs.seller_feedback_score < retailer.min_seller_feedback_score:
+            failures.append(
+                f"seller feedback score {obs.seller_feedback_score}"
+                f" below {retailer.min_seller_feedback_score}"
+            )
+    if retailer.min_seller_feedback_percent is not None:
+        if obs.seller_feedback_percent is None:
+            failures.append("seller feedback percent unknown")
+        elif obs.seller_feedback_percent < retailer.min_seller_feedback_percent:
+            failures.append(
+                f"seller feedback {obs.seller_feedback_percent}%"
+                f" below {retailer.min_seller_feedback_percent}%"
+            )
     if rules.sellers is not None:
         allowed = {s.casefold() for s in rules.sellers}
         if obs.seller is None:

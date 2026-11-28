@@ -171,6 +171,8 @@ def record_observation(
         condition=obs.condition,
         seller=obs.seller,
         is_marketplace=obs.is_marketplace,
+        seller_feedback_score=obs.seller_feedback_score,
+        seller_feedback_percent=obs.seller_feedback_percent,
         identity_verified=obs.identity_verified,
         strategy=obs.strategy,
         status=obs.status,

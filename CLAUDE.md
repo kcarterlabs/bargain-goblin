@@ -4,7 +4,7 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 
 ## What this is
 
-`bargain-goblin`: a self-hosted hardware price/availability monitor that alerts on deals through ntfy.sh. Python 3.12 + uv, one container, deployed to the homelab K3s by Argo CD. **`plan.md` is the spec and roadmap** (phases, homelab change checklist, per-retailer known limitations); read it before starting work. Phase 1 (foundation) is done. Phase 2: the Micro Center adapter is done (fixture-tested, one live check passed); eBay (API) is next.
+`bargain-goblin`: a self-hosted hardware price/availability monitor that alerts on deals through ntfy.sh. Python 3.12 + uv, one container, deployed to the homelab K3s by Argo CD. **`plan.md` is the spec and roadmap** (phases, homelab change checklist, per-retailer known limitations); read it before starting work. Phase 1 (foundation) is done. Phase 2: the Micro Center adapter is done (fixture-tested, one live check passed); the eBay adapter (Browse API) is built and fixture-tested, waiting for its production keyset.
 
 ## Commands
 
@@ -38,6 +38,7 @@ DB tests (`tests/test_engine_db.py`) skip if Postgres is unreachable. Run `make 
 - Don't invent retailer endpoints or selectors; inspect the real site. Respect robots.txt and ToS. Never bypass Cloudflare challenges or CAPTCHAs; mark the adapter unsupported instead (Newegg and B&H currently block plain clients; see plan.md "Known limitations"). Provantage's robots.txt disallows `ClaudeBot`/`anthropic-ai`, so don't fetch it yourself.
 - Default tests never hit live sites. Fixtures must be sanitized. Opt-in live tests are marked `live`.
 - The ntfy URL is a secret (the topic is the password). Never log it or include it in errors.
+- **Never store eBay seller usernames** (or any eBay user's personal data): the keyset is opted out of account-deletion notifications as "Not persisting eBay data". `Observation.seller` stays None for eBay; only feedback numbers are kept. eBay credentials never go in errors or logs.
 
 ## Homelab integration (sibling repos in `~/Code`; the user applies changes there)
 

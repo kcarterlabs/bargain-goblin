@@ -113,6 +113,10 @@ class Observation(BaseModel):
     retailer_sku: str | None = None
     seller: str | None = None
     is_marketplace: bool | None = None
+    # Marketplace seller reputation, numbers only: eBay usernames are never stored (the
+    # keyset is exempt from account-deletion notifications on that basis).
+    seller_feedback_score: int | None = None
+    seller_feedback_percent: Decimal | None = None
     condition: Condition = Condition.UNKNOWN
     price: Decimal | None = None
     list_price: Decimal | None = None

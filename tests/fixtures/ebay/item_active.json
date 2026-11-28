@@ -1,0 +1,12 @@
+{
+  "itemId": "v1|110000000009|0", "legacyItemId": "110000000009",
+  "title": "PNY NVIDIA RTX A5000 24GB GDDR6 Workstation Graphics Card",
+  "price": {"value": "1150.00", "currency": "USD"},
+  "condition": "Used", "conditionId": "3000",
+  "seller": {"username": "workstation_seller", "feedbackPercentage": "99.9", "feedbackScore": 15000},
+  "shippingOptions": [{"shippingCostType": "FIXED", "shippingCost": {"value": "15.00", "currency": "USD"}}],
+  "buyingOptions": ["FIXED_PRICE"],
+  "estimatedAvailabilities": [{"estimatedAvailabilityStatus": "IN_STOCK", "estimatedAvailableQuantity": 3}],
+  "itemWebUrl": "https://www.ebay.com/itm/110000000009",
+  "itemEndDate": "2026-12-28T00:00:00.000Z"
+}

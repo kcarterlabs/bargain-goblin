@@ -36,6 +36,11 @@ class ScrapeError(Exception):
         self.retry_after = retry_after
 
 
+class AdapterUnavailable(Exception):
+    """Raised by a factory when its adapter can't run here (e.g. no API credentials). The
+    retailer is skipped and reported with this message, never simulated."""
+
+
 class RetailerAdapter(Protocol):
     name: str
     support: SupportLevel
@@ -76,6 +81,11 @@ REGISTRY: dict[str, RegistryEntry] = {
         lambda config, client: _microcenter(config, client),
     ),
     "provantage": RegistryEntry(SupportLevel.NOT_IMPLEMENTED, "adapter not written yet (Phase 2)"),
+    "ebay": RegistryEntry(
+        SupportLevel.FIXTURE_TESTED,
+        "Browse API (application token); Buy It Now only; seller usernames never stored",
+        lambda config, client: _ebay(config, client),
+    ),
 }
 
 
@@ -83,6 +93,12 @@ def _microcenter(config: Config, client: httpx.AsyncClient) -> RetailerAdapter:
     from bargain_goblin.adapters.microcenter import MicroCenterAdapter  # avoid import cycle
 
     return MicroCenterAdapter(config, client)
+
+
+def _ebay(config: Config, client: httpx.AsyncClient) -> RetailerAdapter:
+    from bargain_goblin.adapters.ebay import EbayAdapter  # avoid import cycle
+
+    return EbayAdapter(config, client)
 
 
 def support_levels() -> dict[str, str]:

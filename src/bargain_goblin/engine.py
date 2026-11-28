@@ -20,6 +20,7 @@ from bargain_goblin import metrics
 from bargain_goblin.adapters.base import (
     REGISTRY,
     RUNNABLE,
+    AdapterUnavailable,
     RetailerAdapter,
     ScrapeError,
     support_levels,
@@ -73,7 +74,10 @@ def build_adapters(
         if entry.factory is None or entry.support not in RUNNABLE:
             skipped[name] = f"{entry.support}: {entry.note}"
             continue
-        adapters[name] = entry.factory(config, client)
+        try:
+            adapters[name] = entry.factory(config, client)
+        except AdapterUnavailable as exc:
+            skipped[name] = f"unavailable: {exc}"
     return adapters, skipped
 
 

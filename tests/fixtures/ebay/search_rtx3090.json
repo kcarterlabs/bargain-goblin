@@ -1,0 +1,55 @@
+{
+  "href": "https://api.ebay.com/buy/browse/v1/item_summary/search?q=NVIDIA+GeForce+RTX+3090&limit=50&offset=0",
+  "total": 5, "limit": 50, "offset": 0,
+  "itemSummaries": [
+    {
+      "itemId": "v1|110000000001|0", "legacyItemId": "110000000001",
+      "title": "ASUS ROG Strix GeForce RTX 3090 OC 24GB GDDR6X Graphics Card",
+      "price": {"value": "799.99", "currency": "USD"},
+      "condition": "Used", "conditionId": "3000",
+      "seller": {"username": "some_seller_name", "feedbackPercentage": "99.8", "feedbackScore": 5120},
+      "shippingOptions": [{"shippingCostType": "FIXED", "shippingCost": {"value": "0.00", "currency": "USD"}}],
+      "buyingOptions": ["FIXED_PRICE", "BEST_OFFER"],
+      "itemWebUrl": "https://www.ebay.com/itm/110000000001?hash=item1a&var=0",
+      "itemEndDate": "2026-12-20T10:00:00.000Z"
+    },
+    {
+      "itemId": "v1|110000000002|0", "legacyItemId": "110000000002",
+      "title": "NVIDIA GeForce RTX 3090 Founders Edition 24GB - New Open Box",
+      "price": {"value": "1049.00", "currency": "USD"},
+      "condition": "Open box", "conditionId": "1500",
+      "seller": {"username": "another_seller", "feedbackPercentage": "97.9", "feedbackScore": 340},
+      "shippingOptions": [{"shippingCostType": "FIXED", "shippingCost": {"value": "24.50", "currency": "USD"}}],
+      "buyingOptions": ["FIXED_PRICE"],
+      "itemWebUrl": "https://www.ebay.com/itm/110000000002"
+    },
+    {
+      "itemId": "v1|110000000003|0", "legacyItemId": "110000000003",
+      "title": "EVGA GeForce RTX 3090 Ti FTW3 Ultra 24GB",
+      "price": {"value": "999.00", "currency": "USD"},
+      "condition": "Used", "conditionId": "3000",
+      "seller": {"username": "third_seller", "feedbackPercentage": "100.0", "feedbackScore": 88},
+      "shippingOptions": [{"shippingCostType": "CALCULATED"}],
+      "buyingOptions": ["FIXED_PRICE"],
+      "itemWebUrl": "https://www.ebay.com/itm/110000000003"
+    },
+    {
+      "itemId": "v1|110000000004|0", "legacyItemId": "110000000004",
+      "title": "Gigabyte GeForce RTX 3090 Gaming OC 24GB - for parts, no display",
+      "price": {"value": "300.00", "currency": "USD"},
+      "condition": "For parts or not working", "conditionId": "7000",
+      "seller": {"username": "fourth_seller", "feedbackPercentage": "99.1", "feedbackScore": 2000},
+      "buyingOptions": ["FIXED_PRICE"],
+      "itemWebUrl": "https://www.ebay.com/itm/110000000004"
+    },
+    {
+      "itemId": "v1|110000000005|0", "legacyItemId": "110000000005",
+      "title": "MSI GeForce RTX 3090 Ventus 3X 24G OC",
+      "price": {"value": "880.00", "currency": "USD"},
+      "condition": "Used", "conditionId": "3000",
+      "seller": {"username": "fifth_seller", "feedbackPercentage": "99.5", "feedbackScore": 150},
+      "buyingOptions": ["AUCTION"],
+      "itemWebUrl": "https://www.ebay.com/itm/110000000005"
+    }
+  ]
+}

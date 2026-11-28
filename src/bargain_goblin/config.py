@@ -26,7 +26,7 @@ from bargain_goblin.models import Condition, parse_money
 
 _ENV_RE = re.compile(r"\$\{([A-Za-z_][A-Za-z0-9_]*)(?::-([^}]*))?\}")
 
-KNOWN_RETAILERS = ("newegg", "bhphoto", "microcenter", "provantage")
+KNOWN_RETAILERS = ("newegg", "bhphoto", "microcenter", "provantage", "ebay")
 
 
 class ConfigError(Exception):
@@ -169,6 +169,15 @@ class Retailer(_Strict):
     allow_marketplace: bool = False
     allow_pickup_only: bool = False
     min_request_interval_seconds: float = Field(default=5, ge=0)
+    # Marketplace seller reputation (eBay). When set, a listing whose seller's feedback is
+    # unknown or below either minimum doesn't qualify.
+    min_seller_feedback_score: int | None = Field(default=None, ge=0)
+    min_seller_feedback_percent: Decimal | None = Field(default=None, ge=0, le=100)
+
+    @field_validator("min_seller_feedback_percent", mode="before")
+    @classmethod
+    def _pct(cls, value: object) -> object:
+        return repr(value) if isinstance(value, float) else value
 
 
 class Ntfy(_Strict):

@@ -54,6 +54,10 @@ One modular Python application in one container. No microservices: at this scale
 8. Observability (JSON logs, Prometheus metrics)
 9. CLI entry point, including the long-running `serve` command
 
+The sketch below is the original design. The README's "Architecture" section has the as-built diagrams
+(deployment and one run), including what this one predates: the private GHCR image, the read-only
+`grafanareader` role, Argo CD, and which retailers actually work.
+
 ```mermaid
 flowchart LR
   cfg[config.yaml<br/>ConfigMap] --> cli[bargain-goblin CLI]
@@ -124,18 +128,39 @@ Note that the cluster's egress IP is the home connection; a site's behaviour fro
 
 ### eBay adapter
 
-eBay is API-only, with no HTML scraping. Confirm the details below against eBay's developer docs when implementing.
+**Built 2026-11-28, fixture-tested** (`adapters/ebay.py`, synthetic fixtures in `tests/fixtures/ebay` until the
+first live call). Checked against eBay's published Browse OpenAPI contract (v1.20.4), the Buy API filter
+reference and the condition-ID table; eBay's method pages refused automated fetches.
 
-- **Auth:** OAuth client-credentials application token (scope `https://api.ebay.com/oauth/api_scope`), cached in memory and refreshed before it expires. `EBAY_CLIENT_ID`/`EBAY_CLIENT_SECRET` come from a Secret.
-- **Discovery:** Browse API `item_summary/search` with the product's include phrases as keywords, filtered server-side to Buy It Now, new condition, US delivery and a price ceiling of the product's `max_price`. Every result still goes through identity matching, which matters more on eBay ("box only", "for parts", wrong memory size, bundles).
-- **Direct URLs and re-checks:** `item/get_item_by_legacy_id` for configured eBay item URLs, and `item/{item_id}` for listings found by discovery, to get seller feedback, shipping options and quantity available.
-- **Mapping:**
-  - condition: "New" (condition ID 1000) maps to `new`; "New other", open box and anything else map to non-new values, so they fail a `[new]` rule.
-  - seller: the eBay username, with `is_marketplace=true`.
-  - shipping: comes from the shipping options for the US (destination ZIP when set). Shipping cost is used when given; a "calculated" cost stays unknown.
-  - availability: ended or out-of-quantity listings map to `out_of_stock` or `removed`.
-- **Limits:** the default Browse API call quota (about 5,000/day at time of writing; check the developer portal) is far above what a 30-minute check needs. Treat 429s as `rate_limited` and honour any `Retry-After`.
-- **Terms:** review the eBay API License Agreement's rules on storing and displaying data before keeping price history. This is a private, single-user tool.
+- **Auth:** OAuth client-credentials application token from `https://api.ebay.com/identity/v1/oauth2/token`
+  (scope `https://api.ebay.com/oauth/api_scope`), in memory, renewed 5 minutes before `expires_in`; one
+  retry with a fresh token on a 401. `EBAY_CLIENT_ID`/`EBAY_CLIENT_SECRET` from Secret `bargain-goblin-ebay`
+  (optional: without it eBay is skipped and reported).
+- **Search drives both jobs:** one `item_summary/search` per product (`q` = product name, `sort=price`,
+  `limit=50`, filter `buyingOptions:{FIXED_PRICE},deliveryCountry:US,conditionIds:{...},price:[..max_price],
+  priceCurrency:USD`), cached 5 minutes. `check` answers every tracked listing still in those results from
+  the cache, so it costs about one call per product (~770/day at 16 products). **Batch `getItems` is a
+  limited release for select partners**, which is why checks don't re-fetch every listing.
+- **Fallback:** a tracked listing missing from the results (price above max_price, or ended) is fetched
+  with `item/get_item_by_legacy_id`; an ended one (`itemEndDate` past, or 404) is `removed` and not fetched
+  again by that process.
+- **Mapping:** conditionId 1000 → new, 1500 → open_box, 2000/2010/2020/2030/2500 → refurbished,
+  3000–6000 → used; 1750 (new with defects) and 7000 (for parts) → unknown, never qualifying. A search hit
+  is in stock and ships (the filters say so); a single-item fetch uses `estimatedAvailabilities`. Shipping
+  cost is the cheapest FIXED US option; CALCULATED stays unknown. Auction-only listings are availability
+  unknown.
+- **Seller reputation** (`Retailer.min_seller_feedback_score` 100, `min_seller_feedback_percent` 98.5);
+  unknown feedback fails. **Seller usernames are never stored** (`seller` is always null for eBay; only the
+  feedback numbers are, in `price_observations.seller_feedback_*`): the keyset is opted out of
+  Marketplace Account Deletion notifications as "Not persisting eBay data", which eBay requires
+  (subscribe or opt out) before a production keyset is activated.
+- **Conditions (2026-11-28):** new, refurbished and open box for every product; `used` as well for the
+  RTX 3090, A5000, A6000 and 2080 Ti 22GB only.
+- **Unverified until live:** the daily call quota (the call-limits page wasn't readable), what
+  `get_item_by_legacy_id` returns for an ended listing, and whether search results carry
+  `shippingOptions` without an `X-EBAY-C-ENDUSERCTX` header (calculated shipping needs it).
+- **Terms:** review the eBay API License Agreement's rules on storing and displaying data before relying
+  on long price history. This is a private, single-user tool.
 
 ## Product discovery
 
@@ -370,7 +395,7 @@ README covering architecture, local development, configuration reference, Compos
 
 **Phase 1: Foundation.** Project structure, configuration schema, data models, database schema and migrations, rules engine, ntfy notifier, CLI framework, tests. Inspect the four retailer sites (read-only) and record feasibility below.
 
-**Phase 2: Scraping.** Micro Center adapter done 2026-11-27 (JSON-LD + buying panel, shared `PoliteFetcher`, fixtures in `tests/fixtures/microcenter`). Next: eBay (API). Regression fixtures are sanitized API responses and pages (`scripts/make_fixture.py`). Seller-reputation rules for eBay.
+**Phase 2: Scraping.** Micro Center adapter done 2026-11-27 (JSON-LD + buying panel, shared `PoliteFetcher`, fixtures in `tests/fixtures/microcenter`). eBay (Browse API) built 2026-11-28, fixture-tested, waiting for the production keyset. Regression fixtures are sanitized API responses and pages (`scripts/make_fixture.py`). Seller-reputation rules for eBay.
 
 **Phase 3: Purchasing pipeline.** Wire rules, dedup and notifications into `check`/`discover`; retries; partial-failure handling.
 

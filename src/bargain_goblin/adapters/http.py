@@ -58,14 +58,19 @@ class PoliteFetcher:
                 await self._sleep(remaining)
         self._last = self._monotonic()
 
-    async def get(self, url: str, params: dict[str, str] | None = None) -> httpx.Response:
+    async def get(
+        self,
+        url: str,
+        params: dict[str, str] | None = None,
+        headers: dict[str, str] | None = None,
+    ) -> httpx.Response:
         """GET with retries. Returns a 2xx response or raises ScrapeError."""
         async with self._lock:
             last_kind, last_detail = ErrorKind.NETWORK, "not attempted"
             for attempt in range(1, self._max_attempts + 1):
                 await self._wait_turn()
                 try:
-                    resp = await self._client.get(url, params=params)
+                    resp = await self._client.get(url, params=params, headers=headers)
                 except httpx.TimeoutException as exc:
                     last_kind, last_detail = ErrorKind.NETWORK, f"timeout ({type(exc).__name__})"
                     delay: float | None = None

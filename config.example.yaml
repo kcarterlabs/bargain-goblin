@@ -73,6 +73,15 @@ retailers:
     min_request_interval_seconds: 10
   provantage:
     enabled: true
+  ebay:
+    # Browse API; needs EBAY_CLIENT_ID / EBAY_CLIENT_SECRET in the environment (a production
+    # keyset). Without them it is skipped and reported. Every listing is a marketplace seller,
+    # so the seller-reputation minimums are what guard it; unknown feedback fails them.
+    enabled: false
+    allow_marketplace: true
+    min_seller_feedback_score: 100
+    min_seller_feedback_percent: 98.5
+    min_request_interval_seconds: 1
 
 notifications:
   cooldown_hours: 24
