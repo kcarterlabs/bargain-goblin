@@ -36,8 +36,13 @@ products:
     manufacturer: Intel
     match:
       include: ["Arc Pro B70"]
+      # Words that may stand in for the manufacturer in a title (partner cards are often
+      # "ASUS ... GeForce RTX 3090" or "Sapphire ... Radeon RX 7900 XTX", without NVIDIA/AMD).
+      brand_terms: ["Arc"]
     purchase:
-      max_price: 1200
+      max_price: 1200          # a "good deal": alerts at the notifier's default priority
+      exceptional_price: 950   # optional second tier: priority max, and a fresh alert when a
+                               # listing already alerted at max_price drops to it
       require_in_stock: true
       require_shipping: true
 

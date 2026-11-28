@@ -71,6 +71,7 @@ def check_identity(product: Product, title: str, mpn: str | None) -> IdentityRes
     missing = [p for p in include if _norm_text(p) not in text]
     if missing:
         return IdentityResult(False, f"title lacks {missing}")
-    if _norm_text(product.manufacturer) not in text and not wanted_mpns:
-        return IdentityResult(False, f"title lacks manufacturer {product.manufacturer!r}")
+    brands = [product.manufacturer, *product.match.brand_terms]
+    if not wanted_mpns and not any(_norm_text(b) in text for b in brands):
+        return IdentityResult(False, f"title lacks manufacturer or brand {brands!r}")
     return IdentityResult(True, "title matches include phrases")

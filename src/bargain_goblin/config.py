@@ -119,10 +119,18 @@ class Match(_Strict):
     include: list[str] = Field(default_factory=list)
     exclude: list[str] = Field(default_factory=list)
     mpns: list[str] = Field(default_factory=list)
+    # Words that stand in for the manufacturer's name in a title: partner cards are sold as
+    # "ASUS ROG Strix GeForce RTX 3090" or "Sapphire Pulse Radeon RX 7900 XTX", without
+    # NVIDIA/AMD. Any one of them (or the manufacturer) must be in the title.
+    brand_terms: list[str] = Field(default_factory=list)
 
 
 class Purchase(_Strict):
     max_price: Money | None = None
+    # A second, lower tier: a qualifying listing at or below it is "exceptional", sent at the
+    # highest ntfy priority, and a listing already alerted at max_price alerts again when it
+    # drops to it. Needs max_price, and must not be above it.
+    exceptional_price: Money | None = None
     max_delivered_price: Money | None = None
     min_drop_percent: Decimal | None = Field(default=None, gt=0, le=100)
     condition: list[Condition] = Field(default_factory=lambda: [Condition.NEW])
@@ -131,10 +139,20 @@ class Purchase(_Strict):
     retailers: list[str] | None = None
     sellers: list[str] | None = None
 
-    @field_validator("max_price", "max_delivered_price", mode="before")
+    @field_validator("max_price", "exceptional_price", "max_delivered_price", mode="before")
     @classmethod
     def _m(cls, value: object) -> Decimal | None:
         return _money(value)
+
+    @model_validator(mode="after")
+    def _tiers(self) -> Purchase:
+        if self.exceptional_price is not None:
+            if self.max_price is None:
+                raise ValueError("exceptional_price needs max_price")
+            if self.exceptional_price > self.max_price:
+                tier, top = self.exceptional_price, self.max_price
+                raise ValueError(f"exceptional_price {tier} is above max_price {top}")
+        return self
 
 
 class Product(_Strict):

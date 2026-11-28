@@ -21,6 +21,9 @@ HUNDRED = Decimal(100)
 class Decision:
     qualifies: bool
     failures: tuple[str, ...]
+    # Qualifies at or below the product's exceptional_price (never when it doesn't qualify).
+    exceptional: bool = False
+    exceptional_price: Decimal | None = None
 
 
 def _drop_percent(old: Decimal, new: Decimal) -> Decimal:
@@ -96,7 +99,14 @@ def evaluate(
         elif obs.seller.casefold() not in allowed:
             failures.append(f"seller {obs.seller} not in allowlist")
 
-    return Decision(qualifies=not failures, failures=tuple(failures))
+    qualifies = not failures
+    tier = rules.exceptional_price
+    return Decision(
+        qualifies=qualifies,
+        failures=tuple(failures),
+        exceptional=qualifies and tier is not None and obs.price is not None and obs.price <= tier,
+        exceptional_price=tier,
+    )
 
 
 class EventKind(enum.StrEnum):
@@ -109,6 +119,7 @@ class Reason(enum.StrEnum):
     FIRST = "first_qualifying"
     NEWLY_ELIGIBLE = "newly_eligible"
     PRICE_DROP = "price_drop"
+    EXCEPTIONAL = "exceptional_price"
     BACK_IN_STOCK = "back_in_stock"
     REPEAT = "repeat_interval"
     RESTOCK = "restock"
@@ -140,6 +151,7 @@ class NotifyEvent:
     kind: EventKind
     reason: Reason
     dedup_key: str
+    exceptional: bool = False
 
 
 def _key(kind: EventKind, obs: Observation, after_id: int) -> str:
@@ -170,6 +182,13 @@ def decide_notification(
         elif history.last_qualified is False:
             reason = Reason.NEWLY_ELIGIBLE
         elif (
+            decision.exceptional
+            and decision.exceptional_price is not None
+            and (last.price is None or last.price > decision.exceptional_price)
+        ):
+            # The last alert was only at the good price; this one is exceptional.
+            reason = Reason.EXCEPTIONAL
+        elif (
             last.price is not None
             and obs.price is not None
             and _drop_percent(last.price, obs.price) >= cfg.notify_on_price_drop_percent
@@ -179,7 +198,7 @@ def decide_notification(
             reason = Reason.REPEAT
         if reason is not None:
             key = _key(EventKind.DEAL, obs, history.last_notification_id)
-            return NotifyEvent(EventKind.DEAL, reason, key)
+            return NotifyEvent(EventKind.DEAL, reason, key, exceptional=decision.exceptional)
 
     if (
         cfg.notify_on_restock

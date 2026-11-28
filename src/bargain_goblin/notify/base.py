@@ -73,6 +73,7 @@ _REASON_TEXT = {
     Reason.FIRST: "meets your criteria",
     Reason.NEWLY_ELIGIBLE: "now meets your criteria",
     Reason.PRICE_DROP: "dropped further",
+    Reason.EXCEPTIONAL: "dropped to an exceptional price",
     Reason.BACK_IN_STOCK: "is back in stock",
     Reason.REPEAT: "still meets your criteria",
     Reason.RESTOCK: "is back in stock",
@@ -100,7 +101,12 @@ def format_event(
         f"{product.name} {_REASON_TEXT[event.reason]}",
         f"Retailer: {retailer_seller}",
         f"Price: {_usd(obs.price)} (previous {_usd(previous_price)}, "
-        f"target {_usd(product.purchase.max_price)})",
+        f"target {_usd(product.purchase.max_price)}"
+        + (
+            f", exceptional {_usd(product.purchase.exceptional_price)})"
+            if product.purchase.exceptional_price is not None
+            else ")"
+        ),
         f"Availability: {obs.availability}",
         f"Shipping: {shipping}",
         f"Observed: {when}",
@@ -108,6 +114,14 @@ def format_event(
     ]
     prefix = {EventKind.DEAL: "Deal", EventKind.RESTOCK: "Restock", EventKind.NEW_LISTING: "New"}
     tags = {EventKind.DEAL: "moneybag", EventKind.RESTOCK: "package", EventKind.NEW_LISTING: "eyes"}
+    if event.exceptional:
+        return Message(
+            title=f"EXCEPTIONAL deal: {product.name} {_usd(obs.price)} at {obs.retailer}",
+            body="\n".join(lines),
+            click_url=obs.url,
+            tags=("rotating_light", tags[event.kind]),
+            priority="max",
+        )
     return Message(
         title=f"{prefix[event.kind]}: {product.name} {_usd(obs.price)} at {obs.retailer}",
         body="\n".join(lines),
