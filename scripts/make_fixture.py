@@ -6,6 +6,9 @@ tracking, styles, and most of the retailer's content.
 
     uv run python -I scripts/make_fixture.py microcenter-product raw.html > tests/fixtures/...
     uv run python -I scripts/make_fixture.py microcenter-search raw.html > tests/fixtures/...
+    uv run python -I scripts/make_fixture.py jsonld-product raw.html > ...       # Central Computers
+    uv run python -I scripts/make_fixture.py bigcommerce-product raw.html > ...  # UNIXSurplus
+    uv run python -I scripts/make_fixture.py sitemap raw.xml "rtx,tesla" > ...    # cut a sitemap
 """
 
 from __future__ import annotations
@@ -61,10 +64,53 @@ def microcenter_search(soup: BeautifulSoup) -> list[str]:
     return ["<ul>", *tiles, "</ul>"]
 
 
-KINDS = {"microcenter-product": microcenter_product, "microcenter-search": microcenter_search}
+def jsonld_product(soup: BeautifulSoup) -> list[str]:
+    """Any JSON-LD product page: the JSON-LD and the page title (Central Computers)."""
+    parts = [str(s) for s in soup.find_all("script", type="application/ld+json")]
+    h1 = soup.find("h1")
+    if h1 is not None:
+        parts.append(_clean(h1))
+    return parts
+
+
+def bigcommerce_product(soup: BeautifulSoup) -> list[str]:
+    """BigCommerce (UNIXSurplus): JSON-LD plus the details block with Condition/Shipping."""
+    parts = jsonld_product(soup)
+    info = soup.select(".productView-info-item")
+    if info:
+        parts.append(
+            '<div class="productView-info">'
+            + "".join(_clean(BeautifulSoup(str(i), "lxml").find("div")) for i in info)
+            + "</div>"
+        )
+    return parts
+
+
+def sitemap(text: str, keep: str) -> str:
+    """A product sitemap cut to the URLs containing `keep` (comma-separated substrings)."""
+    import re
+
+    subs = [k.strip().lower() for k in keep.split(",")]
+    locs = [u for u in re.findall(r"<loc>([^<]+)</loc>", text) if any(k in u.lower() for k in subs)]
+    body = "".join(f"<url><loc>{u}</loc></url>" for u in locs)
+    return (
+        '<?xml version="1.0" encoding="UTF-8"?>\n'
+        f'<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">{body}</urlset>'
+    )
+
+
+KINDS = {
+    "microcenter-product": microcenter_product,
+    "microcenter-search": microcenter_search,
+    "jsonld-product": jsonld_product,
+    "bigcommerce-product": bigcommerce_product,
+}
 
 if __name__ == "__main__":
     kind, path = sys.argv[1], Path(sys.argv[2])
+    if kind == "sitemap":  # make_fixture.py sitemap raw.xml "rtx-a5000,rtx-6000"
+        print(sitemap(path.read_text(encoding="utf-8", errors="replace"), sys.argv[3]))
+        sys.exit(0)
     soup = BeautifulSoup(path.read_text(encoding="utf-8", errors="replace"), "lxml")
     body = "\n".join(KINDS[kind](soup))
     print(

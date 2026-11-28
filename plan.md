@@ -441,6 +441,14 @@ Both are owner declarations per retailer in the config, not guesses. Both stores
 (Alta answered 429 after about six requests in a few minutes), so keep `min_request_interval_seconds`
 high. A new Shopify store is one REGISTRY entry plus a `KNOWN_RETAILERS` name.
 
+**Sitemap + JSON-LD adapter (2026-11-28)** for stores whose search pages are disallowed. Discovery: the
+product sitemap (fetched at most once a day; a sitemap index is followed to its product sitemaps) is
+filtered to URLs whose slug contains every include phrase with punctuation removed, then up to 8 candidate
+pages are fetched and identity-matched on their real titles; a 429 or access-denied stops the run for that
+store. Check: the listing's page. Price and availability from JSON-LD; condition and shipping per store.
+Identity: "no bracket"/"without bracket" no longer trips the default "bracket" exclude (pulled
+data-centre GPUs are sold that way).
+
 **Second survey, 2026-11-28** (the user's list of 18 sources). One request per site with the app's
 user agent, from the home network; nothing retried after a refusal.
 
@@ -449,8 +457,8 @@ user agent, from the home network; nothing retried after a refusal.
 | ShopBLT | — | **Cloudflare challenge** even on `/robots.txt` | **Unsupported** (no bypass) |
 | Connection | — | **Access Denied** on `/robots.txt` | **Unsupported** |
 | CDW | `/search/` disallowed; product sitemap index published | **Akamai HTTP 429 on the first request** (the sitemap) | **Unsupported** for now; bot management on first contact |
-| Central Computers (Magento) | `ClaudeBot` explicitly allowed; `/catalogsearch/` disallowed for `*`; `sitemap_product.xml` (16 MB) | Cloudflare, no challenge. Product page JSON-LD has a full `Offer` (price, USD, availability) | **Feasible: sitemap discovery + JSON-LD** (no search) |
-| UNIXSurplus (BigCommerce) | AI crawlers incl. `ClaudeBot` get `Crawl-delay: 10`; `/search.php` disallowed; product sitemap via `xmlsitemap.php` | Product page JSON-LD `Offer` with price, availability and `itemCondition` | **Feasible: sitemap discovery + JSON-LD**, ≥10 s between requests |
+| Central Computers (Magento) | `ClaudeBot` explicitly allowed; `/catalogsearch/` disallowed for `*`; `sitemap_product.xml` (16 MB) | Cloudflare, no challenge. Product page JSON-LD has a full `Offer` (price, USD, availability) | **Built 2026-11-28** (`adapters/sitemap.py`): sitemap discovery + JSON-LD; owner declared `ships_to_home` and `default_condition: new` |
+| UNIXSurplus (BigCommerce) | AI crawlers incl. `ClaudeBot` get `Crawl-delay: 10`; `/search.php` disallowed; product sitemap via `xmlsitemap.php` | Product page JSON-LD `Offer` with price, availability and `itemCondition` | **Built 2026-11-28** (`adapters/sitemap.py`): one 460-URL product sitemap; JSON-LD `itemCondition` is the platform default ("New" on a refurbished P40), so condition and shipping come from the page's details block |
 | Alta Technologies (Shopify) | Standard Shopify rules; `/products.json` not disallowed | `/products.json` and `/search/suggest.json` work; GPUs are often **variants** of a generic product; ~1/3 of items are $0.00 (quote); `/products/<handle>.json` → **429** on first request | **Built 2026-11-28** (`adapters/shopify.py`, predictive search only) |
 | SaveMyServer (Shopify) | Same | `/products.json` and `/search/suggest.json` work (no variant detail); `/products/<handle>.json` → **429** on first request; mostly whole servers | **Built 2026-11-28** (same adapter) |
 | TechMikeNY (Shopify) | `/search` disallowed | `/products.json` **404** (disabled) | Needs a look at product pages + sitemap; also sells on eBay |

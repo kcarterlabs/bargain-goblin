@@ -34,6 +34,8 @@ KNOWN_RETAILERS = (
     "ebay",
     "altatechnologies",
     "savemyserver",
+    "centralcomputer",
+    "unixsurplus",
 )
 
 
@@ -182,9 +184,13 @@ class Retailer(_Strict):
     min_seller_feedback_score: int | None = Field(default=None, ge=0)
     min_seller_feedback_percent: Decimal | None = Field(default=None, ge=0, le=100)
     # Store-level facts an adapter can't read from the listing, declared by the owner:
-    # online_only means the store has no counter, so a buyable listing ships; default_condition
+    # online_only means the store has no counter, so a buyable listing ships (and is never
+    # pickup-only); default_condition
     # applies when a listing's title doesn't state one (unset: unknown, which never qualifies).
     online_only: bool = False
+    # Every in-stock listing can be shipped (a store chain that also ships online orders).
+    # Implied by online_only. Without either, an adapter that can't read shipping says unknown.
+    ships_to_home: bool = False
     default_condition: Condition | None = None
 
     @field_validator("min_seller_feedback_percent", mode="before")

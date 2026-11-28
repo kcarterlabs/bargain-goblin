@@ -2,7 +2,7 @@
 
 Self-hosted hardware price and availability monitor. It watches retailer listings, keeps price history in PostgreSQL, and sends an [ntfy](https://ntfy.sh) notification when a listing meets your YAML-defined purchase criteria. It doesn't use an LLM or paid scraping services.
 
-**Status:** Phase 1 (foundation) is complete. Phase 2 has started: **Micro Center** works (ship-to-home offers only; in-store-only items never qualify). **eBay** (official Browse API, seller-reputation rules) is built and fixture-tested, waiting for its production keyset. **Alta Technologies** and **SaveMyServer** (refurbished enterprise sellers on Shopify) are built on a shared Shopify adapter. Newegg and B&H are blocked by bot protection, and Provantage isn't implemented. See [plan.md](plan.md) for the roadmap and the per-retailer findings.
+**Status:** Phase 1 (foundation) is complete. Phase 2 has started: **Micro Center** works (ship-to-home offers only; in-store-only items never qualify). **eBay** (official Browse API, seller-reputation rules) is built and fixture-tested, waiting for its production keyset. **Alta Technologies** and **SaveMyServer** (refurbished enterprise sellers on Shopify) are built on a shared Shopify adapter, and **Central Computers** and **UNIXSurplus** on a sitemap + JSON-LD adapter. Newegg and B&H are blocked by bot protection, and Provantage isn't implemented. See [plan.md](plan.md) for the roadmap and the per-retailer findings.
 
 ## Architecture
 

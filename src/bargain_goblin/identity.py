@@ -34,6 +34,9 @@ DEFAULT_EXCLUDES = (
 )
 
 
+_NEGATED = re.compile(r"\b(?:no|without|w/o)\s+(?:pcie\s+|pci-e\s+|full[- ]height\s+)?bracket\b")
+
+
 def _norm_text(value: str) -> str:
     return _SPACE.sub(" ", value.casefold()).strip()
 
@@ -57,8 +60,11 @@ def check_identity(product: Product, title: str, mpn: str | None) -> IdentityRes
     # (monitoring a laptop must not exclude "laptop").
     own = _norm_text(" ".join([product.name, *product.match.include]))
     defaults = [p for p in DEFAULT_EXCLUDES if _norm_text(p) not in own]
+    # "No bracket" / "without bracket" describes a real card sold without its PCIe bracket
+    # (common for pulled data-centre GPUs), not a bracket for sale.
+    excludable = _NEGATED.sub(" ", text)
     for phrase in (*defaults, *product.match.exclude):
-        if _norm_text(phrase) in text:
+        if _norm_text(phrase) in excludable:
             return IdentityResult(False, f"title contains excluded phrase {phrase!r}")
 
     wanted_mpns = {norm_mpn(m) for m in product.match.mpns}

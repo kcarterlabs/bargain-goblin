@@ -99,6 +99,18 @@ REGISTRY: dict[str, RegistryEntry] = {
         "Shopify predictive search; mostly whole servers",
         lambda config, client: _shopify("savemyserver", "https://savemyserver.com", config, client),
     ),
+    # No allowed search page: product sitemap for discovery, JSON-LD for prices
+    # (adapters/sitemap.py).
+    "centralcomputer": RegistryEntry(
+        SupportLevel.FIXTURE_TESTED,
+        "sitemap discovery + JSON-LD; shipping only if declared (ships_to_home)",
+        lambda config, client: _sitemap("centralcomputer", config, client),
+    ),
+    "unixsurplus": RegistryEntry(
+        SupportLevel.FIXTURE_TESTED,
+        "sitemap discovery + JSON-LD; condition/shipping from the page details (not JSON-LD)",
+        lambda config, client: _sitemap("unixsurplus", config, client),
+    ),
 }
 
 
@@ -118,6 +130,16 @@ def _shopify(name: str, base: str, config: Config, client: httpx.AsyncClient) ->
     from bargain_goblin.adapters.shopify import ShopifyAdapter  # avoid import cycle
 
     return ShopifyAdapter(name, base, config, client)
+
+
+def _sitemap(name: str, config: Config, client: httpx.AsyncClient) -> RetailerAdapter:
+    from bargain_goblin.adapters.sitemap import (  # avoid import cycle
+        CentralComputersAdapter,
+        UnixSurplusAdapter,
+    )
+
+    cls = {"centralcomputer": CentralComputersAdapter, "unixsurplus": UnixSurplusAdapter}[name]
+    return cls(config, client)
 
 
 def support_levels() -> dict[str, str]:

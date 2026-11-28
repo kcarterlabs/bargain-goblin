@@ -193,7 +193,11 @@ class ShopifyAdapter:
             price=price,
             currency="USD",
             availability=availability,
-            shipping=Shipping.AVAILABLE if self._retailer.online_only else Shipping.UNKNOWN,
+            shipping=(
+                Shipping.AVAILABLE
+                if self._retailer.online_only or self._retailer.ships_to_home
+                else Shipping.UNKNOWN
+            ),
             pickup=Shipping.UNAVAILABLE if self._retailer.online_only else Shipping.UNKNOWN,
             strategy=ExtractionStrategy.API,
         )

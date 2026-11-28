@@ -34,3 +34,29 @@ def test_manufacturer_required_in_title(config: Config) -> None:
     p = config.product("amd-radeon-ai-pro-r9700")
     assert check_identity(p, "AMD Radeon AI PRO R9700 32GB", None).verified
     assert not check_identity(p, "R9700 cooler shroud by SomeBrand", None).verified
+
+
+@pytest.mark.parametrize(
+    ("title", "ok"),
+    [
+        (
+            "Nvidia Tesla P40 24GB GPU AI Server Accelerator No Bracket",
+            True,
+        ),  # real UNIXSurplus title
+        ("NVIDIA Tesla P40 24GB without PCIe bracket", True),
+        ("Full height bracket for NVIDIA Tesla P40", False),  # the accessory
+        ("NVIDIA Tesla P40 24GB with bracket", False),  # ambiguous: stays excluded
+    ],
+)
+def test_no_bracket_is_a_card_not_an_accessory(title: str, ok: bool) -> None:
+    from bargain_goblin.config import Product
+
+    p = Product.model_validate(
+        {
+            "id": "p40",
+            "name": "NVIDIA Tesla P40",
+            "manufacturer": "NVIDIA",
+            "match": {"include": ["Tesla P40"]},
+        }
+    )
+    assert check_identity(p, title, None).verified is ok
