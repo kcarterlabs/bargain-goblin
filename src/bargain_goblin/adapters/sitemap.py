@@ -77,30 +77,39 @@ def canonical(url: str) -> str:
 
 
 def jsonld_product(soup: BeautifulSoup) -> dict[str, Any] | None:
-    """The first schema.org Product in the page's JSON-LD (top level, in a list or @graph)."""
+    """The page's own schema.org Product from its JSON-LD (top level, in a list or @graph).
 
-    def walk(node: Any) -> dict[str, Any] | None:
+    Pages also carry "related products" as Product blocks (TechMikeNY has five on one page), so
+    the one whose name matches the page's <h1> wins; without an <h1> match, the first.
+    """
+    products: list[dict[str, Any]] = []
+
+    def walk(node: Any) -> None:
         if isinstance(node, list):
             for n in node:
-                if (found := walk(n)) is not None:
-                    return found
+                walk(n)
         elif isinstance(node, dict):
             types = node.get("@type")
             types = types if isinstance(types, list) else [types]
             if "Product" in types:
-                return node
-            if "@graph" in node:
-                return walk(node["@graph"])
-        return None
+                products.append(node)
+            elif "@graph" in node:
+                walk(node["@graph"])
 
     for script in soup.find_all("script", type="application/ld+json"):
         try:
-            data = json.loads(script.string or "")
+            walk(json.loads(script.string or ""))
         except ValueError:
             continue
-        if (found := walk(data)) is not None:
-            return found
-    return None
+    if not products:
+        return None
+    h1 = soup.find("h1")
+    heading = compact(h1.get_text(" ", strip=True)) if h1 else ""
+    if heading:
+        for p in products:
+            if compact(str(p.get("name") or "")) == heading:
+                return p
+    return products[0]
 
 
 def _offer(product: dict[str, Any]) -> dict[str, Any]:

@@ -116,6 +116,11 @@ REGISTRY: dict[str, RegistryEntry] = {
         "own search page + JSON-LD; availability from the page (JSON-LD InStock not trusted)",
         lambda config, client: _sitemap("serversupply", config, client),
     ),
+    "techmikeny": RegistryEntry(
+        SupportLevel.FIXTURE_TESTED,
+        "headless Shopify: GPU collection pages + JSON-LD; condition/shipping declared",
+        lambda config, client: _sitemap("techmikeny", config, client),
+    ),
 }
 
 
@@ -143,11 +148,13 @@ def _sitemap(name: str, config: Config, client: httpx.AsyncClient) -> RetailerAd
         CentralComputersAdapter,
         UnixSurplusAdapter,
     )
+    from bargain_goblin.adapters.techmikeny import TechMikeNyAdapter
 
     cls = {
         "centralcomputer": CentralComputersAdapter,
         "unixsurplus": UnixSurplusAdapter,
         "serversupply": ServerSupplyAdapter,
+        "techmikeny": TechMikeNyAdapter,
     }[name]
     return cls(config, client)
 

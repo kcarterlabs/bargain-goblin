@@ -37,6 +37,7 @@ KNOWN_RETAILERS = (
     "centralcomputer",
     "unixsurplus",
     "serversupply",
+    "techmikeny",
 )
 
 

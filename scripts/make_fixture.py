@@ -105,6 +105,17 @@ def serversupply_product(soup: BeautifulSoup) -> list[str]:
     return parts
 
 
+def collection_links(soup: BeautifulSoup) -> list[str]:
+    """A category page reduced to its product links (TechMikeNY collections)."""
+    seen, out = set(), []
+    for a in soup.find_all("a", href=True):
+        href = a["href"].split("?")[0]
+        if href.startswith("/products/") and href not in seen:
+            seen.add(href)
+            out.append(f'<a href="{href}">{a.get_text(" ", strip=True)[:120]}</a>')
+    return out
+
+
 def sitemap(text: str, keep: str) -> str:
     """A product sitemap cut to the URLs containing `keep` (comma-separated substrings)."""
     import re
@@ -125,6 +136,7 @@ KINDS = {
     "bigcommerce-product": bigcommerce_product,
     "serversupply-search": serversupply_search,
     "serversupply-product": serversupply_product,
+    "collection-links": collection_links,
 }
 
 if __name__ == "__main__":
