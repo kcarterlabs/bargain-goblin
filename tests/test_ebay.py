@@ -120,13 +120,33 @@ def test_search_filter_follows_the_products_rules() -> None:
     f = search_filter(RTX3090)
     assert "buyingOptions:{FIXED_PRICE}" in f
     assert "deliveryCountry:US" in f
-    assert "price:[..1100.00],priceCurrency:USD" in f
+    # A floor at a quarter of max_price keeps accessories out of the cheapest 50.
+    assert "price:[275..1100.00],priceCurrency:USD" in f
     assert condition_filter([Condition.NEW, Condition.OPEN_BOX]) == "conditionIds:{1000|1500}"
     refurb = condition_filter([Condition.REFURBISHED]) or ""
     assert all(i in refurb for i in ("2000", "2010", "2020", "2030", "2500"))
     # Never "for parts" (7000) or "new with defects" (1750), whatever is accepted.
     everything = condition_filter(list(Condition)) or ""
     assert "7000" not in everything and "1750" not in everything
+
+
+def test_search_stays_in_the_graphics_card_category(config: Config) -> None:
+    seen: list[httpx.Request] = []
+
+    def handle(request: httpx.Request) -> httpx.Response:
+        seen.append(request)
+        if "oauth2/token" in str(request.url):
+            return httpx.Response(200, json=TOKEN)
+        return httpx.Response(200, json=SEARCH)
+
+    async def run() -> None:
+        async with httpx.AsyncClient(transport=httpx.MockTransport(handle)) as client:
+            http = PoliteFetcher(client, "ebay", 0)
+            await EbayAdapter(config, client, http=http, env=ENV).discover(RTX3090)
+
+    asyncio.run(run())
+    search = next(r for r in seen if "item_summary/search" in str(r.url))
+    assert search.url.params["category_ids"] == "27386"
 
 
 def test_missing_credentials_skip_the_retailer(config: Config, monkeypatch) -> None:  # type: ignore[no-untyped-def]

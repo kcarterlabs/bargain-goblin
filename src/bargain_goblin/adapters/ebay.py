@@ -9,10 +9,11 @@ after the first live call.
   memory and renewed 5 minutes before it expires. EBAY_CLIENT_ID / EBAY_CLIENT_SECRET come
   from the environment and never appear in errors or logs.
 - Discovery and checks both run one `item_summary/search` per product: Buy It Now, the
-  product's accepted conditions, deliverable to the US, at or below its max_price, cheapest
-  first. Search results are cached per product for a few minutes, so a check run makes one
-  search per product however many listings it tracks. (Batch getItems is a limited release
-  for select partners, so re-fetching every listing would cost a call each.)
+  product's accepted conditions, deliverable to the US, in the graphics card category, between
+  a quarter of its max_price and its max_price, cheapest first. Search results are cached per
+  product for a few minutes, so a check run makes one search per product however many listings
+  it tracks. (Batch getItems is a limited release for select partners, so re-fetching every
+  listing would cost a call each.)
 - A tracked listing missing from those results (its price rose above max_price, or it ended)
   is fetched on its own with `get_item_by_legacy_id`. One that has ended is remembered and not
   fetched again by this process.
@@ -57,6 +58,12 @@ MARKETPLACE = "EBAY_US"
 SEARCH_TTL_SECONDS = 300.0
 TOKEN_MARGIN_SECONDS = 300.0
 SEARCH_LIMIT = "50"
+# The search returns the cheapest 50, which without these are all cables, stickers and heatsinks
+# (first live run, 2026-12-08: all 16 "deals"). Every tracked product is a graphics card; another
+# kind of product needs the category made configurable.
+GRAPHICS_CARDS_CATEGORY = "27386"
+# A card under this share of its max_price is an accessory, a broken card or a scam.
+PRICE_FLOOR_SHARE = Decimal("0.25")
 
 # eBay condition IDs (US marketplace). Anything not listed is UNKNOWN, which never qualifies:
 # 1750 "New with defects", 7000 "For parts or not working".
@@ -101,7 +108,8 @@ def search_filter(product: Product) -> str:
     if cond:
         parts.append(cond)
     if product.purchase.max_price is not None:
-        parts += [f"price:[..{product.purchase.max_price}]", "priceCurrency:USD"]
+        floor = (product.purchase.max_price * PRICE_FLOOR_SHARE).quantize(Decimal("1"))
+        parts += [f"price:[{floor}..{product.purchase.max_price}]", "priceCurrency:USD"]
     return ",".join(parts)
 
 
@@ -296,6 +304,7 @@ class EbayAdapter:
             "/item_summary/search",
             {
                 "q": product.name[:100],
+                "category_ids": GRAPHICS_CARDS_CATEGORY,
                 "filter": search_filter(product),
                 "sort": "price",
                 "limit": SEARCH_LIMIT,

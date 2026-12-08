@@ -136,6 +136,9 @@ reference and the condition-ID table; eBay's method pages refused automated fetc
   (scope `https://api.ebay.com/oauth/api_scope`), in memory, renewed 5 minutes before `expires_in`; one
   retry with a fresh token on a 401. `EBAY_CLIENT_ID`/`EBAY_CLIENT_SECRET` from Secret `bargain-goblin-ebay`
   (optional: without it eBay is skipped and reported).
+- **First live run (2026-12-08):** all 16 qualifying "deals" were accessories (cheapest-first search). Fixed with
+  `category_ids=27386` (graphics cards), a price floor of a quarter of `max_price`, and accessory phrases in
+  `identity.py`. Shipping cost and seller feedback came through on every listing.
 - **Search drives both jobs:** one `item_summary/search` per product (`q` = product name, `sort=price`,
   `limit=50`, filter `buyingOptions:{FIXED_PRICE},deliveryCountry:US,conditionIds:{...},price:[..max_price],
   priceCurrency:USD`), cached 5 minutes. `check` answers every tracked listing still in those results from

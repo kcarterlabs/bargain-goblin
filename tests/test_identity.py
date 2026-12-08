@@ -1,6 +1,6 @@
 import pytest
 
-from bargain_goblin.config import Config
+from bargain_goblin.config import Config, Product
 from bargain_goblin.identity import check_identity
 
 
@@ -95,3 +95,55 @@ def test_systems_built_around_the_card_are_not_the_card(title: str, ok: bool) ->
         }
     )
     assert check_identity(p, title, None).verified is ok
+
+
+# The 16 "deals" of eBay's first live run (2026-12-08): none was a card.
+EBAY_ACCESSORIES = [
+    "AMD Radeon 7900 XTX 7-Pin to Standard Dual 4-Pin PWM Fan Adapter Cable for GPUs",
+    "2 x  fits GeForce RTX 3090 Sticker  Label  Decal Badge, Small 13mm x 12mm",
+    "NVIDIA RTX 30 Series 3070 3080 RTX 3090 Graphics Card Cable Adapter Dual 6 PIN",
+    "Dell Precision 7920 Tower NVIDIA RTX A5000 A6000 NVLink Bridge Holder PRT4H",
+    "Lot 10 Dell Precision 7920T NVIDIA RTX A5000 A6000 NVLink Bridge Holder PRT4H",
+    "Nvidia 030-1233-000 GPU Power Cable 8Pin EPS 8Pin PCIe RTX A5000 A6000",
+    "NVIDIA Dual 8 Pin To 8 Pin GPU Power Cable For RTX A6000 P/N: 030-1633-000",
+    "OPEN BOX 12\u2011Pin to 8\u2011Pin GPU Power Cable P/N 030\u20111233 For NVIDIA RTX A6000",
+    "Dual 8Pin to 8Pin GPU Power Cable for NVIDIA RTX A6000 Graphics Card 10cm",
+    "OTOTEC Dual 8Pin to 8Pin GPU Power Cable for NVIDIA RTX A6000, 10cm Length",
+    "1 PCS Dual 8pin To 8 Pin GPU Power Cable 10cm Compatible With NVIDIA RTX A6000",
+    "Dual 8pin To 8 Pin GPU Power Cable 10cm For NVIDIA RTX A6000 Graphics",
+    "Nvidia RTX A6000 GPU Fan Flange Shroud Cooling Accelerator Card Black PETG",
+    "Heatsink for NVIDIA RTX A6000 Graphics Card GPU Radiator NVLINK not fan",
+    "Nvidia PNY RTX A6000 heat sink housing, excluding graphics card and fan",
+]
+
+
+@pytest.mark.parametrize("title", EBAY_ACCESSORIES)
+def test_accessories_named_after_a_card_are_not_the_card(title: str) -> None:
+    assert not _accessory_check(title).verified
+
+
+@pytest.mark.parametrize(
+    "title",
+    [
+        "NVIDIA RTX A6000 48GB GDDR6 Graphics Card with power cable",
+        "NVIDIA RTX A6000 48GB GPU, large heatsink, tested",
+    ],
+)
+def test_a_card_that_mentions_its_cable_is_still_the_card(title: str) -> None:
+    assert _accessory_check(title).verified
+
+
+def _accessory_check(title: str):  # type: ignore[no-untyped-def]
+    # The product is whichever card the title names, so only the exclude list can reject it.
+    for model in ("7900 XTX", "RTX 3090", "RTX A5000", "RTX A6000"):
+        if model in title:
+            product = Product.model_validate(
+                {
+                    "id": "card",
+                    "name": model,
+                    "manufacturer": "NVIDIA",
+                    "match": {"include": [model], "brand_terms": ["Radeon", "GeForce", "RTX"]},
+                }
+            )
+            return check_identity(product, title, None)
+    raise AssertionError(title)

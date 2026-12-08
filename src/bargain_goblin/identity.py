@@ -42,6 +42,18 @@ DEFAULT_EXCLUDES = (
     "desktop pc",
     "xeon",
     "threadripper",
+    # Accessories named after the card (eBay's first live run, 2026-12-08). Phrases, not "cable" or
+    # "heatsink" alone: real cards are sold "with power cable" and described by their heatsink.
+    "gpu power cable",
+    "adapter cable",
+    "cable adapter",
+    "heatsink for",
+    "heat sink housing",
+    "excluding graphics card",
+    "shroud",
+    "sticker",
+    "decal",
+    "nvlink bridge",
 )
 
 
