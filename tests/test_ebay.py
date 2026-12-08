@@ -186,7 +186,10 @@ def test_discover_maps_search_results(config: Config) -> None:
     assert by_id["110000000005"].availability is Availability.UNKNOWN  # auction only
 
     # The search request itself.
-    (search,) = fake.calls("/item_summary/search")
+    # Two: up to max_price, and (the example config sets offer_within_percent) the offer band.
+    search, offers = fake.calls("/item_summary/search")
+    assert "BEST_OFFER" in offers.url.params["filter"]
+    assert "price:[1100.00..1320.00]" in offers.url.params["filter"]
     q = parse_qs(search.url.query.decode())
     assert q["q"] == ["NVIDIA GeForce RTX 3090"] and q["sort"] == ["price"]
     assert search.headers["X-EBAY-C-MARKETPLACE-ID"] == "EBAY_US"
@@ -254,7 +257,8 @@ def test_check_uses_one_search_per_product(config: Config) -> None:
 
     obs = _run(config, fake, check)
     assert [o.price for o in obs] == [Decimal("799.99"), Decimal("1049.00"), Decimal("999.00")]
-    assert len(fake.calls("/item_summary/search")) == 1
+    # The main search and the offer band's, however many listings are checked.
+    assert len(fake.calls("/item_summary/search")) == 2
     assert fake.calls("/get_item_by_legacy_id") == []
 
 
