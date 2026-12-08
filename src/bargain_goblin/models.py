@@ -122,6 +122,8 @@ class Observation(BaseModel):
     list_price: Decimal | None = None
     currency: str = "USD"
     shipping_cost: Decimal | None = None
+    # The listing takes offers (eBay Best Offer). None when the retailer has no such thing.
+    accepts_offers: bool | None = None
     availability: Availability = Availability.UNKNOWN
     shipping: Shipping = Shipping.UNKNOWN
     pickup: Shipping = Shipping.UNKNOWN

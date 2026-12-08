@@ -78,6 +78,7 @@ _REASON_TEXT = {
     Reason.REPEAT: "still meets your criteria",
     Reason.RESTOCK: "is back in stock",
     Reason.NEW_LISTING: "new listing found",
+    Reason.OFFER: "is close to your price and takes offers",
 }
 
 
@@ -112,8 +113,22 @@ def format_event(
         f"Observed: {when}",
         obs.url,
     ]
-    prefix = {EventKind.DEAL: "Deal", EventKind.RESTOCK: "Restock", EventKind.NEW_LISTING: "New"}
-    tags = {EventKind.DEAL: "moneybag", EventKind.RESTOCK: "package", EventKind.NEW_LISTING: "eyes"}
+    prefix = {
+        EventKind.DEAL: "Deal",
+        EventKind.RESTOCK: "Restock",
+        EventKind.NEW_LISTING: "New",
+        EventKind.OFFER: "Make an offer",
+    }
+    tags = {
+        EventKind.DEAL: "moneybag",
+        EventKind.RESTOCK: "package",
+        EventKind.NEW_LISTING: "eyes",
+        EventKind.OFFER: "handshake",
+    }
+    target = product.purchase.max_price
+    if event.kind is EventKind.OFFER and obs.price and target is not None:
+        under = ((obs.price - target) * 100 / obs.price).quantize(Decimal("1"))
+        lines.insert(1, f"Offering {_usd(target)} is {under}% under the asking price")
     if event.exceptional:
         return Message(
             title=f"EXCEPTIONAL deal: {product.name} {_usd(obs.price)} at {obs.retailer}",

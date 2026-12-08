@@ -185,6 +185,10 @@ class Retailer(_Strict):
     # unknown or below either minimum doesn't qualify.
     min_seller_feedback_score: int | None = Field(default=None, ge=0)
     min_seller_feedback_percent: Decimal | None = Field(default=None, ge=0, le=100)
+    # "Close enough to make an offer" (eBay): a listing that takes offers, priced above a
+    # product's max_price by no more than this percentage and passing every other rule, is
+    # alerted as an offer candidate. Unset: off.
+    offer_within_percent: Decimal | None = Field(default=None, gt=0, le=100)
     # Store-level facts an adapter can't read from the listing, declared by the owner:
     # online_only means the store has no counter, so a buyable listing ships (and is never
     # pickup-only); default_condition
@@ -195,7 +199,7 @@ class Retailer(_Strict):
     ships_to_home: bool = False
     default_condition: Condition | None = None
 
-    @field_validator("min_seller_feedback_percent", mode="before")
+    @field_validator("min_seller_feedback_percent", "offer_within_percent", mode="before")
     @classmethod
     def _pct(cls, value: object) -> object:
         return repr(value) if isinstance(value, float) else value

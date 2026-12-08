@@ -81,6 +81,10 @@ retailers:
     allow_marketplace: true
     min_seller_feedback_score: 100
     min_seller_feedback_percent: 98.5
+    # Also alert ("Make an offer") on listings that take offers and are priced up to this much
+    # above a product's max_price, if they pass every other rule. Once per listing, and again
+    # only when the asking price drops. Costs one extra search per product. Unset: off.
+    offer_within_percent: 20
     min_request_interval_seconds: 1
 
 notifications:

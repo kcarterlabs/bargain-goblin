@@ -22,6 +22,7 @@ from sqlalchemy import (
     Text,
     UniqueConstraint,
     func,
+    text,
 )
 from sqlalchemy.dialects.postgresql import ARRAY, JSONB, UUID
 from sqlalchemy.orm import DeclarativeBase, Mapped, mapped_column
@@ -151,6 +152,7 @@ class ObservationRow(Base):
     strategy: Mapped[ExtractionStrategy] = mapped_column(_enum(ExtractionStrategy, "strategy"))
     status: Mapped[ExtractionStatus] = mapped_column(_enum(ExtractionStatus, "status"))
     qualifies: Mapped[bool] = mapped_column(Boolean)
+    offer_candidate: Mapped[bool] = mapped_column(Boolean, server_default=text("false"))
     failures: Mapped[list[str]] = mapped_column(ARRAY(Text), default=list)
 
 

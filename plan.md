@@ -139,6 +139,9 @@ reference and the condition-ID table; eBay's method pages refused automated fetc
 - **First live run (2026-12-08):** all 16 qualifying "deals" were accessories (cheapest-first search). Fixed with
   `category_ids=27386` (graphics cards), a price floor of a quarter of `max_price`, and accessory phrases in
   `identity.py`. Shipping cost and seller feedback came through on every listing.
+- **Offer candidates (2026-12-08):** `offer_within_percent` (eBay: 20) alerts once on a listing that takes Best
+  Offer, is priced above `max_price` by no more than that, and passes every other rule. Its own search
+  (`buyingOptions:{BEST_OFFER}`), stored as `price_observations.offer_candidate`.
 - **Search drives both jobs:** one `item_summary/search` per product (`q` = product name, `sort=price`,
   `limit=50`, filter `buyingOptions:{FIXED_PRICE},deliveryCountry:US,conditionIds:{...},price:[..max_price],
   priceCurrency:USD`), cached 5 minutes. `check` answers every tracked listing still in those results from

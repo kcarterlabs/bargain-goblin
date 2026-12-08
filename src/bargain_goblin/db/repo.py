@@ -122,6 +122,22 @@ def listing_history(session: Session, listing_id: int, before: datetime) -> List
             > 0
         )
 
+    offer_row = session.execute(
+        select(NotificationRow)
+        .where(
+            NotificationRow.listing_id == listing_id,
+            NotificationRow.kind == EventKind.OFFER,
+            NotificationRow.status == NotificationStatus.SENT,
+        )
+        .order_by(NotificationRow.sent_at.desc())
+        .limit(1)
+    ).scalar_one_or_none()
+    last_offer = None
+    if offer_row is not None and offer_row.sent_at is not None:
+        last_offer = SentNotification(
+            id=offer_row.id, kind=offer_row.kind, price=offer_row.price, sent_at=offer_row.sent_at
+        )
+
     last_any = session.execute(
         select(func.max(NotificationRow.id)).where(NotificationRow.listing_id == listing_id)
     ).scalar_one()
@@ -132,6 +148,7 @@ def listing_history(session: Session, listing_id: int, before: datetime) -> List
         last_qualified=last.qualifies if last else None,
         went_out_of_stock_since_last_deal=went_oos,
         last_deal=last_deal,
+        last_offer=last_offer,
         last_notification_id=int(last_any or 0),
     )
 
@@ -177,6 +194,7 @@ def record_observation(
         strategy=obs.strategy,
         status=obs.status,
         qualifies=decision.qualifies,
+        offer_candidate=decision.offer_candidate,
         failures=list(decision.failures),
     )
     session.add(row)

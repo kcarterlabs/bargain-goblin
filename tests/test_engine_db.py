@@ -161,6 +161,26 @@ def test_check_persists_and_notifies_once(db: Engine, config: Config) -> None:
         assert n.status is NotificationStatus.SENT and n.price == Decimal("949.99")
 
 
+def test_offer_candidate_is_stored_and_alerted_once(db: Engine, config: Config) -> None:
+    clock = Clock()
+    notifier = FakeNotifier()
+    close = {"price": "1100.00", "accepts_offers": True}  # the B65's max is 1000
+    produce = _seq({**close, "observed_at": NOW}, {**close, "observed_at": NOW + timedelta(days=2)})
+    newegg = config.retailers["newegg"].model_copy(update={"offer_within_percent": Decimal(20)})
+    config = config.model_copy(update={"retailers": {**config.retailers, "newegg": newegg}})
+    rt = _rt(db, config, {"newegg": FakeAdapter("newegg", produce)}, notifier, clock)
+
+    summary, _ = _check(rt)
+    assert summary["qualifying"] == 0 and summary["notified"] == 1, summary
+    assert notifier.sent[0].title.startswith("Make an offer:")
+
+    clock.now += timedelta(days=2)  # past the deal cooldown: offers don't remind
+    summary2, _ = _check(rt)
+    assert summary2["notified"] == 0 and len(notifier.sent) == 1
+    with Session(db) as s:
+        assert all(o.offer_candidate for o in s.execute(select(ObservationRow)).scalars())
+
+
 def test_price_drop_and_restock_cycle(db: Engine, config: Config) -> None:
     clock = Clock()
     notifier = FakeNotifier()

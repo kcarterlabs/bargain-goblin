@@ -12,8 +12,9 @@ after the first live call.
   product's accepted conditions, deliverable to the US, in the graphics card category, between
   a quarter of its max_price and its max_price, cheapest first. Search results are cached per
   product for a few minutes, so a check run makes one search per product however many listings
-  it tracks. (Batch getItems is a limited release for select partners, so re-fetching every
-  listing would cost a call each.)
+  it tracks. With `offer_within_percent` set there is a second search, for listings above
+  max_price that take offers. (Batch getItems is a limited release for select partners, so
+  re-fetching every listing would cost a call each.)
 - A tracked listing missing from those results (its price rose above max_price, or it ended)
   is fetched on its own with `get_item_by_legacy_id`. One that has ended is remembered and not
   fetched again by this process.
@@ -48,6 +49,7 @@ from bargain_goblin.models import (
     Observation,
     Shipping,
 )
+from bargain_goblin.rules import offer_ceiling
 
 log = logging.getLogger(__name__)
 
@@ -110,6 +112,17 @@ def search_filter(product: Product) -> str:
     if product.purchase.max_price is not None:
         floor = (product.purchase.max_price * PRICE_FLOOR_SHARE).quantize(Decimal("1"))
         parts += [f"price:[{floor}..{product.purchase.max_price}]", "priceCurrency:USD"]
+    return ",".join(parts)
+
+
+def offer_filter(product: Product, ceiling: Decimal) -> str:
+    """Listings priced between max_price and the offer ceiling that take offers. A search of
+    its own: in the main one, cheapest first, they would be the first cut at the result limit."""
+    parts = ["buyingOptions:{BEST_OFFER}", "deliveryCountry:US"]
+    cond = condition_filter(product.purchase.condition)
+    if cond:
+        parts.append(cond)
+    parts += [f"price:[{product.purchase.max_price}..{ceiling}]", "priceCurrency:USD"]
     return ",".join(parts)
 
 
@@ -202,6 +215,7 @@ def to_observation(
         price=_decimal(price.get("value")),
         currency=str(price.get("currency") or "USD"),
         shipping_cost=cost,
+        accepts_offers="BEST_OFFER" in (item.get("buyingOptions") or []),
         availability=availability,
         shipping=shipping,
         pickup=Shipping.UNKNOWN,
@@ -228,6 +242,7 @@ class EbayAdapter:
         if not self._client_id or not self._client_secret:
             raise AdapterUnavailable("EBAY_CLIENT_ID and EBAY_CLIENT_SECRET are not set")
         retailer = config.retailers.get("ebay")
+        self._retailer = retailer
         interval = retailer.min_request_interval_seconds if retailer else 1.0
         self._client = client
         self._http = http or PoliteFetcher(client, self.name, interval)
@@ -300,21 +315,25 @@ class EbayAdapter:
         cached = self._searches.get(product.id)
         if cached and self._monotonic() - cached[0] < SEARCH_TTL_SECONDS:
             return cached[1]
-        body = await self._api(
-            "/item_summary/search",
-            {
-                "q": product.name[:100],
-                "category_ids": GRAPHICS_CARDS_CATEGORY,
-                "filter": search_filter(product),
-                "sort": "price",
-                "limit": SEARCH_LIMIT,
-            },
-        )
-        found = {
-            str(s["legacyItemId"]): s
-            for s in body.get("itemSummaries") or []
-            if isinstance(s, dict) and s.get("legacyItemId")
-        }
+        filters = [search_filter(product)]
+        ceiling = offer_ceiling(product, self._retailer)
+        if ceiling is not None:
+            filters.append(offer_filter(product, ceiling))
+        found: dict[str, dict[str, Any]] = {}
+        for search in filters:
+            body = await self._api(
+                "/item_summary/search",
+                {
+                    "q": product.name[:100],
+                    "category_ids": GRAPHICS_CARDS_CATEGORY,
+                    "filter": search,
+                    "sort": "price",
+                    "limit": SEARCH_LIMIT,
+                },
+            )
+            for item in body.get("itemSummaries") or []:
+                if isinstance(item, dict) and item.get("legacyItemId"):
+                    found[str(item["legacyItemId"])] = item
         self._searches[product.id] = (self._monotonic(), found)
         return found
 

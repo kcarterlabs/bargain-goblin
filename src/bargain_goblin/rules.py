@@ -24,6 +24,16 @@ class Decision:
     # Qualifies at or below the product's exceptional_price (never when it doesn't qualify).
     exceptional: bool = False
     exceptional_price: Decimal | None = None
+    # Doesn't qualify only because of its price, which is close enough to offer under.
+    offer_candidate: bool = False
+
+
+def offer_ceiling(product: Product, retailer: Retailer | None) -> Decimal | None:
+    """The highest asking price worth making an offer on, if offers are wanted at all."""
+    top = product.purchase.max_price
+    if retailer is None or retailer.offer_within_percent is None or top is None:
+        return None
+    return (top * (HUNDRED + retailer.offer_within_percent) / HUNDRED).quantize(Decimal("0.01"))
 
 
 def _drop_percent(old: Decimal, new: Decimal) -> Decimal:
@@ -49,10 +59,12 @@ def evaluate(
     if obs.currency != "USD":
         failures.append(f"currency {obs.currency} not supported")
 
+    too_dear: str | None = None
     if obs.price is None:
         failures.append("price unknown")
     elif rules.max_price is not None and obs.price > rules.max_price:
-        failures.append(f"price {obs.price} above max {rules.max_price}")
+        too_dear = f"price {obs.price} above max {rules.max_price}"
+        failures.append(too_dear)
 
     if rules.max_delivered_price is not None:
         delivered = obs.delivered_price
@@ -117,7 +129,17 @@ def evaluate(
 
     qualifies = not failures
     tier = rules.exceptional_price
+    ceiling = offer_ceiling(product, retailer)
+    offer = (
+        ceiling is not None
+        and obs.accepts_offers is True
+        and too_dear is not None
+        and failures == [too_dear]
+        and obs.price is not None
+        and obs.price <= ceiling
+    )
     return Decision(
+        offer_candidate=offer,
         qualifies=qualifies,
         failures=tuple(failures),
         exceptional=qualifies and tier is not None and obs.price is not None and obs.price <= tier,
@@ -129,6 +151,7 @@ class EventKind(enum.StrEnum):
     DEAL = "deal"
     RESTOCK = "restock"
     NEW_LISTING = "new_listing"
+    OFFER = "offer"
 
 
 class Reason(enum.StrEnum):
@@ -140,6 +163,7 @@ class Reason(enum.StrEnum):
     REPEAT = "repeat_interval"
     RESTOCK = "restock"
     NEW_LISTING = "new_listing"
+    OFFER = "offer_candidate"
 
 
 @dataclass(frozen=True)
@@ -159,6 +183,7 @@ class ListingHistory:
     last_qualified: bool | None = None
     went_out_of_stock_since_last_deal: bool = False
     last_deal: SentNotification | None = None
+    last_offer: SentNotification | None = None
     last_notification_id: int = 0  # newest notification of any kind for this listing
 
 
@@ -215,6 +240,17 @@ def decide_notification(
         if reason is not None:
             key = _key(EventKind.DEAL, obs, history.last_notification_id)
             return NotifyEvent(EventKind.DEAL, reason, key, exceptional=decision.exceptional)
+
+    if decision.offer_candidate:
+        # Once per listing, and again only if the asking price comes down: no daily reminders.
+        asked = history.last_offer
+        if asked is None or (
+            asked.price is not None
+            and obs.price is not None
+            and _drop_percent(asked.price, obs.price) >= cfg.notify_on_price_drop_percent
+        ):
+            key = _key(EventKind.OFFER, obs, history.last_notification_id)
+            return NotifyEvent(EventKind.OFFER, Reason.OFFER, key)
 
     if (
         cfg.notify_on_restock
