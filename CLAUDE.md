@@ -20,6 +20,8 @@ uv run bargain-goblin --config config.example.yaml validate-config
 
 DB tests (`tests/test_engine_db.py`) skip if Postgres is unreachable. Run `make db-up` so they actually run. A new migration: change `db/schema.py`, then `DATABASE_URL=<dev db> uv run alembic revision --autogenerate -m "..."`, then review it. `uv run alembic check` must report no drift. Migrations live in `src/bargain_goblin/migrations` so they ship in the wheel/image.
 
+Two CI workflows: `.github/workflows/ci.yml` (pushes the image K3s pulls, ghcr.io) and `.forgejo/workflows/ci.yml` (same checks on `forgejo-runner-1`, image to Forgejo's registry). Keep the check steps the same in both.
+
 ## Architecture (the parts that span files)
 
 - `engine.py` is the pipeline shared by the one-shot CLI and `serve`. The order is: fetch (per-retailer sequential and throttled, retailers concurrent under a global semaphore, every adapter exception becomes a classified `ScrapeFailure`), then `identity.check_identity`, then `repo` persist, then `rules.evaluate`, then `rules.decide_notification`, then `repo.claim_notification`, then deliver.

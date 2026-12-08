@@ -1,0 +1,56 @@
+# The Forgejo copy of .github/workflows/ci.yml, for forgejo-runner-1 (~/Code/forgejo-runner).
+# Keep the check steps the same in both. Differences: Postgres is reached by its service name (the
+# job is itself a container), and the image goes to Forgejo's registry. K3s still pulls from ghcr.io.
+# Needs the secret REGISTRY_TOKEN (write:package).
+name: ci
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    services:
+      postgres:
+        image: postgres:18.6-trixie
+        env:
+          POSTGRES_DB: bargain_goblin
+          POSTGRES_USER: bargain_goblin
+          POSTGRES_PASSWORD: dev-only-password
+        options: >-
+          --health-cmd "pg_isready -U bargain_goblin" --health-interval 2s
+          --health-timeout 3s --health-retries 30
+    steps:
+      - uses: actions/checkout@v4
+      - uses: https://github.com/astral-sh/setup-uv@v7
+        with:
+          python-version: "3.12"
+          enable-cache: false # the runner has no cache server
+      - run: uv sync --frozen
+      - run: uv run ruff check src tests
+      - run: uv run ruff format --check src tests
+      - run: uv run mypy src
+      - run: uv run pytest -m "not live"
+        env:
+          TEST_DATABASE_URL: postgresql+psycopg://bargain_goblin:dev-only-password@postgres:5432/bargain_goblin
+
+  image:
+    needs: check
+    if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    env:
+      REGISTRY: git.kcarterlabs.tech
+      IMAGE: git.kcarterlabs.tech/${{ github.repository }}
+    steps:
+      - uses: actions/checkout@v4
+      - name: Log in to the registry
+        env:
+          TOKEN: ${{ secrets.REGISTRY_TOKEN }}
+        run: echo "$TOKEN" | docker login "$REGISTRY" -u "${{ github.repository_owner }}" --password-stdin
+      - run: docker build -t "$IMAGE:${{ github.sha }}" -t "$IMAGE:latest" .
+      - run: docker push "$IMAGE:${{ github.sha }}"
+      - run: docker push "$IMAGE:latest"
